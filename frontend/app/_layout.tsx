@@ -39,11 +39,13 @@ function AuthGate() {
       <Stack.Screen name="auth/login" />
       <Stack.Screen name="auth/signup" />
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="batch" options={{ presentation: "card" }} />
+      <Stack.Screen name="batch/[id]" options={{ presentation: "card" }} />
       <Stack.Screen name="payment" options={{ presentation: "modal" }} />
+      <Stack.Screen name="class/[batchId]/subjects" />
+      <Stack.Screen name="class/subject/[subjectId]" />
+      <Stack.Screen name="class/chapter/[chapterId]" />
       <Stack.Screen name="viewer/pdf" />
       <Stack.Screen name="viewer/video" />
-      <Stack.Screen name="viewer/note" />
       <Stack.Screen name="announcement/[id]" />
     </Stack>
   );

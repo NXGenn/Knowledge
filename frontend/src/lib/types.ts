@@ -15,7 +15,6 @@ export interface Batch {
   description: string;
   price: number; // INR
   duration: string;
-  syllabus: { title: string; topics: string[] }[];
   cover_url: string;
   created_at: string;
 }
@@ -43,18 +42,43 @@ export interface Payment {
   created_at: string;
 }
 
-export type ContentType = "pdf" | "note" | "recording";
-
-export interface ContentItem {
+// -------- Content hierarchy: Batch -> Subject -> Chapter -> Lecture/Note --------
+export interface Subject {
   id: string;
+  batch_id: string;
+  name: string;
+  icon: string; // Feather icon name
+  position: number;
+  created_at: string;
+}
+
+export interface Chapter {
+  id: string;
+  subject_id: string;
+  name: string;
+  position: number;
+  created_at: string;
+}
+
+export interface Lecture {
+  id: string;
+  chapter_id: string;
   title: string;
-  subject: string;
-  topic: string;
-  type: ContentType;
-  storage_path: string; // signed URL / mock URL
-  description: string;
-  duration_min?: number; // for recordings
-  pages?: number; // for pdfs
+  video_url: string;
+  duration_min: number | null;
+  thumbnail_url: string | null;
+  description: string | null;
+  position: number;
+  created_at: string;
+}
+
+export interface Note {
+  id: string;
+  chapter_id: string;
+  title: string;
+  pdf_url: string;
+  description: string | null;
+  position: number;
   created_at: string;
 }
 

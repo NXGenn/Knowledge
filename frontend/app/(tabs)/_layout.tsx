@@ -43,17 +43,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
-          tabBarIcon: ({ color, size }) => <Feather name="home" size={size} color={color} />,
-          tabBarButtonTestID: "tab-home",
-        }}
-      />
-      <Tabs.Screen
-        name="library"
-        options={{
-          title: "Library",
-          tabBarIcon: ({ color, size }) => <Feather name="book" size={size} color={color} />,
-          tabBarButtonTestID: "tab-library",
+          title: "Batches",
+          tabBarIcon: ({ color, size }) => <Feather name="grid" size={size} color={color} />,
+          tabBarButtonTestID: "tab-batches",
         }}
       />
       <Tabs.Screen

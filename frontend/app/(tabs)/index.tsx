@@ -16,41 +16,31 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "@/src/lib/auth-context";
 import { db } from "@/src/lib/supabase";
-import type { Announcement, Batch, Enrollment } from "@/src/lib/types";
+import type { Batch } from "@/src/lib/types";
 import { colors, radius, shadow, spacing } from "@/src/theme/tokens";
 
 function formatINR(n: number) {
   return `₹${n.toLocaleString("en-IN")}`;
 }
 
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const h = Math.floor(diff / 3_600_000);
-  if (h < 1) return "just now";
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  return `${d}d ago`;
-}
-
-export default function HomeScreen() {
+export default function BatchesScreen() {
   const router = useRouter();
   const { session } = useAuth();
-  const [batch, setBatch] = useState<Batch | null>(null);
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!session) return;
-    const [b, a, e] = await Promise.all([
-      db.getBatch(),
-      db.getAnnouncements(),
-      db.getMyEnrollment(session.user.id),
+    const [bs, enrolls] = await Promise.all([
+      db.getBatches(),
+      db.getMyEnrollments(session.user.id),
     ]);
-    setBatch(b);
-    setAnnouncements(a.slice(0, 3));
-    setEnrollment(e);
+    setBatches(bs);
+    setEnrolledIds(
+      new Set(enrolls.filter((e) => e.status === "active").map((e) => e.batch_id))
+    );
     setLoading(false);
     setRefreshing(false);
   }, [session]);
@@ -61,17 +51,7 @@ export default function HomeScreen() {
     }, [load])
   );
 
-  if (loading || !batch || !session) {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.brand} />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  const enrolled = enrollment?.status === "active";
+  if (!session) return null;
   const firstName = session.user.full_name.split(" ")[0];
 
   return (
@@ -91,107 +71,90 @@ export default function HomeScreen() {
         }
       >
         <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Hi {firstName} 👋</Text>
-            <Text style={styles.subgreeting}>
-              {enrolled ? "Keep the streak going." : "Your journey starts here."}
-            </Text>
-          </View>
+          <Text style={styles.greeting}>Hi {firstName} 👋</Text>
+          <Text style={styles.title}>Available Batches</Text>
         </View>
 
-        {/* Batch hero */}
-        <Pressable
-          testID="home-batch-card"
-          style={({ pressed }) => [styles.heroWrap, pressed && { opacity: 0.95 }]}
-          onPress={() => router.push("/batch")}
-        >
-          <Image source={{ uri: batch.cover_url }} style={styles.heroImg} contentFit="cover" />
-          <LinearGradient
-            colors={["rgba(17,24,39,0.05)", "rgba(17,24,39,0.75)"]}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.heroContent}>
-            <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>
-                {enrolled ? "ENROLLED" : "ACTIVE BATCH"}
-              </Text>
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.brand} />
+          </View>
+        ) : batches.length === 0 ? (
+          <View style={styles.emptyWrap}>
+            <View style={styles.emptyIcon}>
+              <Feather name="inbox" size={26} color={colors.muted} />
             </View>
-            <Text style={styles.heroTitle}>{batch.name}</Text>
-            <Text style={styles.heroMeta}>{batch.duration}</Text>
-            {!enrolled && (
-              <View style={styles.heroCta}>
-                <Text style={styles.heroCtaText}>
-                  Enroll for {formatINR(batch.price)}
-                </Text>
-                <Feather name="arrow-right" size={16} color={colors.onBrandPrimary} />
-              </View>
-            )}
-          </View>
-        </Pressable>
-
-        {/* Quick actions */}
-        <Text style={styles.sectionTitle}>Quick access</Text>
-        <View style={styles.quickRow}>
-          {[
-            { key: "pdf", label: "PDFs", icon: "file-text" as const },
-            { key: "note", label: "Notes", icon: "edit-3" as const },
-            { key: "recording", label: "Videos", icon: "play-circle" as const },
-          ].map((q) => (
-            <Pressable
-              key={q.key}
-              testID={`quick-${q.key}`}
-              style={({ pressed }) => [styles.quickCard, pressed && { opacity: 0.9 }]}
-              onPress={() =>
-                router.push({ pathname: "/(tabs)/library", params: { type: q.key } })
-              }
-            >
-              <View style={styles.quickIcon}>
-                <Feather name={q.icon} size={20} color={colors.brand} />
-              </View>
-              <Text style={styles.quickLabel}>{q.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        {/* Announcements */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent updates</Text>
-          <Pressable
-            testID="home-see-all-updates"
-            onPress={() => router.push("/(tabs)/announcements")}
-          >
-            <Text style={styles.link}>See all</Text>
-          </Pressable>
-        </View>
-
-        {announcements.length === 0 ? (
-          <View style={styles.empty}>
-            <Feather name="bell-off" size={22} color={colors.muted} />
-            <Text style={styles.emptyText}>You're all caught up.</Text>
+            <Text style={styles.emptyTitle}>No batches yet</Text>
+            <Text style={styles.emptyText}>New batches will appear here as they open.</Text>
           </View>
         ) : (
-          announcements.map((a) => (
-            <Pressable
-              key={a.id}
-              testID={`announcement-card-${a.id}`}
-              style={styles.annCard}
-              onPress={() =>
-                router.push({ pathname: "/announcement/[id]", params: { id: a.id } })
-              }
-            >
-              <View style={styles.annDot} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.annTitle} numberOfLines={1}>
-                  {a.title}
-                </Text>
-                <Text style={styles.annSnippet} numberOfLines={2}>
-                  {a.content}
-                </Text>
-                <Text style={styles.annTime}>{timeAgo(a.published_at)}</Text>
-              </View>
-              <Feather name="chevron-right" size={18} color={colors.muted} />
-            </Pressable>
-          ))
+          batches.map((b) => {
+            const enrolled = enrolledIds.has(b.id);
+            return (
+              <Pressable
+                key={b.id}
+                testID={`batch-card-${b.id}`}
+                onPress={() => router.push({ pathname: "/batch/[id]", params: { id: b.id } })}
+                style={({ pressed }) => [styles.card, pressed && { opacity: 0.96 }]}
+              >
+                <View style={styles.coverWrap}>
+                  <Image source={{ uri: b.cover_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                  <LinearGradient
+                    colors={["rgba(17,24,39,0.05)", "rgba(17,24,39,0.55)"]}
+                    style={StyleSheet.absoluteFill}
+                  />
+                  {enrolled && (
+                    <View style={styles.enrolledBadge}>
+                      <Feather name="check-circle" size={12} color="#FFF" />
+                      <Text style={styles.enrolledBadgeText}>PURCHASED</Text>
+                    </View>
+                  )}
+                </View>
+
+                <View style={styles.cardBody}>
+                  <Text style={styles.batchName}>{b.name}</Text>
+                  <Text style={styles.batchDesc} numberOfLines={2}>
+                    {b.description}
+                  </Text>
+                  <View style={styles.metaRow}>
+                    <View style={styles.metaChip}>
+                      <Feather name="clock" size={12} color={colors.muted} />
+                      <Text style={styles.metaText}>{b.duration}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.ctaRow}>
+                    {!enrolled && <Text style={styles.price}>{formatINR(b.price)}</Text>}
+                    {enrolled ? (
+                      <Pressable
+                        testID={`go-to-class-${b.id}`}
+                        onPress={() =>
+                          router.push({ pathname: "/class/[batchId]/subjects", params: { batchId: b.id } })
+                        }
+                        style={({ pressed }) => [styles.ctaBtnFull, pressed && { opacity: 0.9 }]}
+                      >
+                        <Feather name="play-circle" size={16} color={colors.onBrandPrimary} />
+                        <Text style={styles.ctaText}>Go to Class</Text>
+                      </Pressable>
+                    ) : (
+                      <Pressable
+                        testID={`purchase-${b.id}`}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/payment",
+                            params: { batchId: b.id, amount: String(b.price), batchName: b.name },
+                          })
+                        }
+                        style={({ pressed }) => [styles.ctaBtn, pressed && { opacity: 0.9 }]}
+                      >
+                        <Text style={styles.ctaText}>Purchase Batch</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })
         )}
       </ScrollView>
     </SafeAreaView>
@@ -200,109 +163,86 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
   scroll: { paddingHorizontal: spacing.lg, paddingBottom: 120 },
   header: { paddingTop: spacing.sm, paddingBottom: spacing.lg },
-  greeting: { fontSize: 24, fontWeight: "500", color: colors.onSurface },
-  subgreeting: { fontSize: 14, color: colors.muted, marginTop: 4 },
-  heroWrap: {
-    height: 220,
+  greeting: { fontSize: 14, color: colors.muted },
+  title: { fontSize: 26, fontWeight: "500", color: colors.onSurface, marginTop: 2 },
+  center: { paddingVertical: spacing["3xl"], alignItems: "center" },
+  card: {
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
     overflow: "hidden",
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
     ...shadow.card,
   },
-  heroImg: { ...StyleSheet.absoluteFillObject },
-  heroContent: {
-    ...StyleSheet.absoluteFillObject,
-    padding: spacing.lg,
-    justifyContent: "flex-end",
-  },
-  heroBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.24)",
+  coverWrap: { height: 150, backgroundColor: "#000" },
+  enrolledBadge: {
+    position: "absolute",
+    top: spacing.md,
+    left: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.success,
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
     borderRadius: radius.pill,
-    marginBottom: spacing.sm,
   },
-  heroBadgeText: { color: "#FFF", fontSize: 10, fontWeight: "500", letterSpacing: 0.8 },
-  heroTitle: { color: "#FFF", fontSize: 20, fontWeight: "500", marginBottom: 4 },
-  heroMeta: { color: "rgba(255,255,255,0.85)", fontSize: 13 },
-  heroCta: {
-    marginTop: spacing.md,
+  enrolledBadgeText: { color: "#FFF", fontSize: 10, fontWeight: "500", letterSpacing: 0.6 },
+  cardBody: { padding: spacing.lg },
+  batchName: { fontSize: 18, fontWeight: "500", color: colors.onSurface },
+  batchDesc: { fontSize: 13, color: colors.muted, marginTop: 4, lineHeight: 19 },
+  metaRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
+  metaChip: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: colors.brand,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 10,
+    gap: 6,
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
     borderRadius: radius.pill,
-    gap: spacing.sm,
   },
-  heroCtaText: { color: colors.onBrandPrimary, fontSize: 14, fontWeight: "500" },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: colors.onSurface,
-    marginBottom: spacing.md,
-  },
-  sectionHeader: {
+  metaText: { fontSize: 12, color: colors.onSurfaceTertiary },
+  ctaRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: spacing.xl,
-    marginBottom: spacing.md,
+    gap: spacing.md,
+    marginTop: spacing.lg,
   },
-  link: { color: colors.brand, fontSize: 13, fontWeight: "500" },
-  quickRow: { flexDirection: "row", gap: spacing.md },
-  quickCard: {
-    flex: 1,
-    backgroundColor: colors.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingVertical: spacing.lg,
+  price: { fontSize: 20, fontWeight: "500", color: colors.onSurface },
+  ctaBtn: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: spacing.sm,
-  },
-  quickIcon: {
-    width: 44,
-    height: 44,
+    height: 46,
+    paddingHorizontal: spacing.xl,
     borderRadius: radius.pill,
-    backgroundColor: colors.brandTertiary,
+    backgroundColor: colors.brand,
+  },
+  ctaBtnFull: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    height: 46,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brand,
+  },
+  ctaText: { color: colors.onBrandPrimary, fontSize: 14, fontWeight: "500" },
+  emptyWrap: { padding: spacing.xl, alignItems: "center", gap: spacing.md, marginTop: spacing.xl },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceTertiary,
     alignItems: "center",
     justifyContent: "center",
   },
-  quickLabel: { fontSize: 13, color: colors.onSurface, fontWeight: "500" },
-  annCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.surfaceSecondary,
-    padding: spacing.lg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.sm,
-  },
-  annDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.brand,
-  },
-  annTitle: { fontSize: 14, fontWeight: "500", color: colors.onSurface },
-  annSnippet: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  annTime: { fontSize: 11, color: colors.muted, marginTop: 6 },
-  empty: {
-    alignItems: "center",
-    padding: spacing.xl,
-    backgroundColor: colors.surfaceSecondary,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.sm,
-  },
-  emptyText: { color: colors.muted, fontSize: 13 },
+  emptyTitle: { fontSize: 16, fontWeight: "500", color: colors.onSurface },
+  emptyText: { fontSize: 13, color: colors.muted, textAlign: "center" },
 });

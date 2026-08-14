@@ -6,19 +6,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
 import { db } from "@/src/lib/supabase";
-import type { ContentItem } from "@/src/lib/types";
+import type { Note } from "@/src/lib/types";
 import { colors, spacing } from "@/src/theme/tokens";
 
 export default function PdfViewer() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [item, setItem] = useState<ContentItem | null>(null);
+  const [item, setItem] = useState<Note | null>(null);
 
   useEffect(() => {
     (async () => {
       if (!id) return;
-      const c = await db.getContentById(id);
-      setItem(c);
+      const n = await db.getNoteById(id);
+      setItem(n);
     })();
   }, [id]);
 
@@ -32,9 +32,7 @@ export default function PdfViewer() {
     );
   }
 
-  const gdocsUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(
-    item.storage_path
-  )}&embedded=true`;
+  const gdocsUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(item.pdf_url)}&embedded=true`;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -51,9 +49,11 @@ export default function PdfViewer() {
           <Text style={styles.headerTitle} numberOfLines={1}>
             {item.title}
           </Text>
-          <Text style={styles.headerSub} numberOfLines={1}>
-            {item.subject} • {item.pages ?? "—"} pages
-          </Text>
+          {item.description ? (
+            <Text style={styles.headerSub} numberOfLines={1}>
+              {item.description}
+            </Text>
+          ) : null}
         </View>
       </View>
       <View testID="pdf-webview" style={{ flex: 1 }}>

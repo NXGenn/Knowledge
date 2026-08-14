@@ -1,0 +1,168 @@
+import { Feather } from "@expo/vector-icons";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { db } from "@/src/lib/supabase";
+import type { Chapter, Subject } from "@/src/lib/types";
+import { colors, radius, spacing } from "@/src/theme/tokens";
+
+export default function ChaptersScreen() {
+  const router = useRouter();
+  const { subjectId } = useLocalSearchParams<{ subjectId: string }>();
+  const [subject, setSubject] = useState<Subject | null>(null);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [counts, setCounts] = useState<Record<string, { lectures: number; notes: number }>>({});
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!subjectId) return;
+    const [s, chs] = await Promise.all([db.getSubjectById(subjectId), db.getChapters(subjectId)]);
+    setSubject(s);
+    setChapters(chs);
+    const entries = await Promise.all(
+      chs.map(async (c) => {
+        const [lec, notes] = await Promise.all([db.getLectures(c.id), db.getNotes(c.id)]);
+        return [c.id, { lectures: lec.length, notes: notes.length }] as const;
+      })
+    );
+    setCounts(Object.fromEntries(entries));
+    setLoading(false);
+  }, [subjectId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <View style={styles.header}>
+        <Pressable
+          testID="chapters-back-button"
+          onPress={() => router.back()}
+          style={styles.back}
+          hitSlop={12}
+        >
+          <Feather name="arrow-left" size={22} color={colors.onSurface} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.eyebrow}>Chapters</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            {subject?.name ?? ""}
+          </Text>
+        </View>
+      </View>
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.brand} />
+        </View>
+      ) : chapters.length === 0 ? (
+        <View style={styles.emptyWrap}>
+          <View style={styles.emptyIcon}>
+            <Feather name="inbox" size={26} color={colors.muted} />
+          </View>
+          <Text style={styles.emptyTitle}>No chapters yet</Text>
+          <Text style={styles.emptyText}>Chapters will appear here once added.</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={chapters}
+          keyExtractor={(c) => c.id}
+          contentContainerStyle={styles.list}
+          renderItem={({ item, index }) => {
+            const c = counts[item.id] ?? { lectures: 0, notes: 0 };
+            return (
+              <Pressable
+                testID={`chapter-item-${item.id}`}
+                onPress={() =>
+                  router.push({ pathname: "/class/chapter/[chapterId]", params: { chapterId: item.id } })
+                }
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.92 }]}
+              >
+                <View style={styles.numBadge}>
+                  <Text style={styles.numText}>{index + 1}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.chName}>{item.name}</Text>
+                  <View style={styles.metaRow}>
+                    <View style={styles.metaItem}>
+                      <Feather name="play-circle" size={12} color={colors.muted} />
+                      <Text style={styles.metaText}>{c.lectures} lectures</Text>
+                    </View>
+                    <View style={styles.metaItem}>
+                      <Feather name="file-text" size={12} color={colors.muted} />
+                      <Text style={styles.metaText}>{c.notes} notes</Text>
+                    </View>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={20} color={colors.muted} />
+              </Pressable>
+            );
+          }}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.surface },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center", marginLeft: -8 },
+  eyebrow: { fontSize: 12, color: colors.muted },
+  title: { fontSize: 24, fontWeight: "500", color: colors.onSurface, marginTop: 2 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  list: { padding: spacing.lg, gap: spacing.sm, paddingBottom: 120 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surfaceSecondary,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  numBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandTertiary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  numText: { fontSize: 14, fontWeight: "500", color: colors.brand },
+  chName: { fontSize: 15, fontWeight: "500", color: colors.onSurface },
+  metaRow: { flexDirection: "row", gap: spacing.lg, marginTop: 4 },
+  metaItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  metaText: { fontSize: 12, color: colors.muted },
+  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceTertiary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyTitle: { fontSize: 16, fontWeight: "500", color: colors.onSurface },
+  emptyText: { fontSize: 13, color: colors.muted, textAlign: "center" },
+});

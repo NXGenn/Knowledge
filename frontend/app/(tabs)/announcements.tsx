@@ -56,7 +56,7 @@ export default function AnnouncementsScreen() {
           <View style={styles.emptyIcon}>
             <Feather name="bell-off" size={26} color={colors.muted} />
           </View>
-          <Text style={styles.emptyTitle}>You're all caught up</Text>
+          <Text style={styles.emptyTitle}>You&apos;re all caught up</Text>
           <Text style={styles.emptyText}>New announcements will appear here.</Text>
         </View>
       ) : (

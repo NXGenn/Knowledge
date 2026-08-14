@@ -5,19 +5,30 @@
 // Until then, we back it with a local AsyncStorage-based mock that matches
 // the exact table shapes defined in the SQL migration under /app/supabase.
 //
-// Swap-in cost: replace the exports in this file with the real client.
+// Content hierarchy: batches -> subjects -> chapters -> (lectures | notes)
+// Everything is data-driven: new rows added by an admin appear automatically.
 
 import { storage } from "@/src/utils/storage";
 import type {
   Announcement,
   Batch,
-  ContentItem,
+  Chapter,
   Enrollment,
+  Lecture,
+  Note,
   Payment,
   Profile,
   Session,
+  Subject,
 } from "./types";
-import { SEED_ANNOUNCEMENTS, SEED_BATCH, SEED_CONTENT } from "./seed";
+import {
+  SEED_ANNOUNCEMENTS,
+  SEED_BATCHES,
+  SEED_CHAPTERS,
+  SEED_LECTURES,
+  SEED_NOTES,
+  SEED_SUBJECTS,
+} from "./seed";
 
 const K = {
   users: "kp.users",
@@ -26,21 +37,32 @@ const K = {
   enrollments: "kp.enrollments",
   payments: "kp.payments",
   batches: "kp.batches",
-  content: "kp.content",
+  subjects: "kp.subjects",
+  chapters: "kp.chapters",
+  lectures: "kp.lectures",
+  notes: "kp.notes",
   announcements: "kp.announcements",
-  seeded: "kp.seeded",
+  seeded: "kp.seeded.v2",
 };
 
 async function ensureSeed() {
   const seeded = await storage.getItem<boolean>(K.seeded, false);
   if (seeded) return;
-  await storage.setItem(K.batches, [SEED_BATCH] as any);
-  await storage.setItem(K.content, SEED_CONTENT as any);
+  await storage.setItem(K.batches, SEED_BATCHES as any);
+  await storage.setItem(K.subjects, SEED_SUBJECTS as any);
+  await storage.setItem(K.chapters, SEED_CHAPTERS as any);
+  await storage.setItem(K.lectures, SEED_LECTURES as any);
+  await storage.setItem(K.notes, SEED_NOTES as any);
   await storage.setItem(K.announcements, SEED_ANNOUNCEMENTS as any);
-  await storage.setItem(K.users, [] as any);
-  await storage.setItem(K.profiles, [] as any);
-  await storage.setItem(K.enrollments, [] as any);
-  await storage.setItem(K.payments, [] as any);
+  // preserve existing user/session data if present
+  const users = await storage.getItem<any[]>(K.users, []);
+  const profiles = await storage.getItem<Profile[]>(K.profiles, []);
+  const enrollments = await storage.getItem<Enrollment[]>(K.enrollments, []);
+  const payments = await storage.getItem<Payment[]>(K.payments, []);
+  await storage.setItem(K.users, users as any);
+  await storage.setItem(K.profiles, profiles as any);
+  await storage.setItem(K.enrollments, enrollments as any);
+  await storage.setItem(K.payments, payments as any);
   await storage.setItem(K.seeded, true);
 }
 
@@ -55,12 +77,7 @@ export const auth = {
     return storage.getItem<Session | null>(K.session, null);
   },
 
-  async signUp(input: {
-    email: string;
-    password: string;
-    full_name: string;
-    phone?: string;
-  }): Promise<Session> {
+  async signUp(input: { email: string; password: string; full_name: string; phone?: string }): Promise<Session> {
     await ensureSeed();
     const users = await storage.getItem<any[]>(K.users, []);
     const profiles = await storage.getItem<Profile[]>(K.profiles, []);
@@ -118,12 +135,70 @@ export const auth = {
   },
 };
 
+const byPos = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
+
 // -------------------- DATA --------------------
 export const db = {
-  async getBatch(): Promise<Batch> {
+  async getBatches(): Promise<Batch[]> {
     await ensureSeed();
-    const batches = await storage.getItem<Batch[]>(K.batches, []);
-    return batches[0] ?? SEED_BATCH;
+    const list = await storage.getItem<Batch[]>(K.batches, []);
+    return [...list].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
+  },
+
+  async getBatchById(id: string): Promise<Batch | null> {
+    await ensureSeed();
+    const list = await storage.getItem<Batch[]>(K.batches, []);
+    return list.find((b) => b.id === id) ?? null;
+  },
+
+  async getSubjects(batchId: string): Promise<Subject[]> {
+    await ensureSeed();
+    const list = await storage.getItem<Subject[]>(K.subjects, []);
+    return list.filter((s) => s.batch_id === batchId).sort(byPos);
+  },
+
+  async getSubjectById(id: string): Promise<Subject | null> {
+    await ensureSeed();
+    const list = await storage.getItem<Subject[]>(K.subjects, []);
+    return list.find((s) => s.id === id) ?? null;
+  },
+
+  async getChapters(subjectId: string): Promise<Chapter[]> {
+    await ensureSeed();
+    const list = await storage.getItem<Chapter[]>(K.chapters, []);
+    return list.filter((c) => c.subject_id === subjectId).sort(byPos);
+  },
+
+  async getChapterById(id: string): Promise<Chapter | null> {
+    await ensureSeed();
+    const list = await storage.getItem<Chapter[]>(K.chapters, []);
+    return list.find((c) => c.id === id) ?? null;
+  },
+
+  async getLectures(chapterId: string): Promise<Lecture[]> {
+    await ensureSeed();
+    const list = await storage.getItem<Lecture[]>(K.lectures, []);
+    return list.filter((l) => l.chapter_id === chapterId).sort(byPos);
+  },
+
+  async getLectureById(id: string): Promise<Lecture | null> {
+    await ensureSeed();
+    const list = await storage.getItem<Lecture[]>(K.lectures, []);
+    return list.find((l) => l.id === id) ?? null;
+  },
+
+  async getNotes(chapterId: string): Promise<Note[]> {
+    await ensureSeed();
+    const list = await storage.getItem<Note[]>(K.notes, []);
+    return list.filter((n) => n.chapter_id === chapterId).sort(byPos);
+  },
+
+  async getNoteById(id: string): Promise<Note | null> {
+    await ensureSeed();
+    const list = await storage.getItem<Note[]>(K.notes, []);
+    return list.find((n) => n.id === id) ?? null;
   },
 
   async getAnnouncements(): Promise<Announcement[]> {
@@ -134,34 +209,17 @@ export const db = {
     );
   },
 
-  async getContent(filters?: {
-    type?: "all" | "pdf" | "note" | "recording";
-    subject?: string;
-  }): Promise<ContentItem[]> {
-    await ensureSeed();
-    const list = await storage.getItem<ContentItem[]>(K.content, []);
-    let out = [...list];
-    if (filters?.type && filters.type !== "all") {
-      out = out.filter((c) => c.type === filters.type);
-    }
-    if (filters?.subject && filters.subject !== "All") {
-      out = out.filter((c) => c.subject === filters.subject);
-    }
-    return out.sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
-  },
-
-  async getContentById(id: string): Promise<ContentItem | null> {
-    await ensureSeed();
-    const list = await storage.getItem<ContentItem[]>(K.content, []);
-    return list.find((c) => c.id === id) ?? null;
-  },
-
-  async getMyEnrollment(userId: string): Promise<Enrollment | null> {
+  // Enrollment state is authoritative from the backend (never hardcoded).
+  async getEnrollmentForBatch(userId: string, batchId: string): Promise<Enrollment | null> {
     await ensureSeed();
     const list = await storage.getItem<Enrollment[]>(K.enrollments, []);
-    return list.find((e) => e.user_id === userId) ?? null;
+    return list.find((e) => e.user_id === userId && e.batch_id === batchId) ?? null;
+  },
+
+  async getMyEnrollments(userId: string): Promise<Enrollment[]> {
+    await ensureSeed();
+    const list = await storage.getItem<Enrollment[]>(K.enrollments, []);
+    return list.filter((e) => e.user_id === userId);
   },
 
   async getMyPayments(userId: string): Promise<Payment[]> {
@@ -173,10 +231,7 @@ export const db = {
   },
 };
 
-// -------------------- PAYMENTS (mock Razorpay via Edge Function) --------------------
-// In production these two functions map 1:1 to Supabase Edge Functions:
-//   - create-payment-order   → creates razorpay order + row in `payments`
-//   - verify-payment         → verifies signature, marks payment `paid`, activates enrollment
+// -------------------- PAYMENTS (mock Razorpay via Edge Functions) --------------------
 export const payments = {
   async createOrder(userId: string, batchId: string, amount: number) {
     await ensureSeed();
@@ -201,7 +256,6 @@ export const payments = {
     batchId: string,
     razorpay_order_id: string
   ): Promise<{ payment: Payment; enrollment: Enrollment }> {
-    // mock: pretend signature verified
     const payList = await storage.getItem<Payment[]>(K.payments, []);
     const idx = payList.findIndex((p) => p.razorpay_order_id === razorpay_order_id);
     if (idx === -1) throw new Error("Order not found");
@@ -213,7 +267,7 @@ export const payments = {
     await storage.setItem(K.payments, payList as any);
 
     const enrolls = await storage.getItem<Enrollment[]>(K.enrollments, []);
-    const existing = enrolls.find((e) => e.user_id === userId);
+    const existing = enrolls.find((e) => e.user_id === userId && e.batch_id === batchId);
     let enrollment: Enrollment;
     if (existing) {
       existing.status = "active";

@@ -1,5 +1,6 @@
 -- Knowledge Pin — initial schema
--- Run this in your Supabase SQL editor (or via `supabase db push`).
+-- Run in Supabase SQL editor (or `supabase db push`).
+-- Content hierarchy: batches -> subjects -> chapters -> (lectures | notes)
 
 -- =========================
 -- PROFILES (mirrors auth.users)
@@ -14,10 +15,8 @@ create table if not exists public.profiles (
   role public.user_role not null default 'student',
   created_at timestamptz not null default now()
 );
-
 create index if not exists idx_profiles_role on public.profiles(role);
 
--- Auto-create profile on sign up
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -42,10 +41,64 @@ create table if not exists public.batches (
   price integer not null check (price >= 0),
   duration text not null,
   cover_url text,
-  syllabus jsonb not null default '[]'::jsonb,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
+
+-- =========================
+-- SUBJECTS (belong to a batch)
+-- =========================
+create table if not exists public.subjects (
+  id uuid primary key default gen_random_uuid(),
+  batch_id uuid not null references public.batches(id) on delete cascade,
+  name text not null,
+  icon text,
+  position integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_subjects_batch on public.subjects(batch_id);
+
+-- =========================
+-- CHAPTERS (belong to a subject)
+-- =========================
+create table if not exists public.chapters (
+  id uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references public.subjects(id) on delete cascade,
+  name text not null,
+  position integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_chapters_subject on public.chapters(subject_id);
+
+-- =========================
+-- LECTURES (belong to a chapter)
+-- =========================
+create table if not exists public.lectures (
+  id uuid primary key default gen_random_uuid(),
+  chapter_id uuid not null references public.chapters(id) on delete cascade,
+  title text not null,
+  video_url text not null,          -- key inside private storage bucket 'content'
+  duration_min integer,
+  thumbnail_url text,
+  description text,
+  position integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_lectures_chapter on public.lectures(chapter_id);
+
+-- =========================
+-- NOTES (belong to a chapter)
+-- =========================
+create table if not exists public.notes (
+  id uuid primary key default gen_random_uuid(),
+  chapter_id uuid not null references public.chapters(id) on delete cascade,
+  title text not null,
+  pdf_url text not null,            -- key inside private storage bucket 'content'
+  description text,
+  position integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_notes_chapter on public.notes(chapter_id);
 
 -- =========================
 -- ENROLLMENTS
@@ -79,26 +132,6 @@ create table if not exists public.payments (
 );
 create index if not exists idx_payments_user on public.payments(user_id);
 create index if not exists idx_payments_order on public.payments(razorpay_order_id);
-
--- =========================
--- CONTENT
--- =========================
-create type public.content_type as enum ('pdf', 'note', 'recording');
-
-create table if not exists public.content (
-  id uuid primary key default gen_random_uuid(),
-  title text not null,
-  subject text not null,
-  topic text not null,
-  type public.content_type not null,
-  storage_path text not null, -- key inside supabase storage bucket 'content'
-  description text,
-  duration_min integer,
-  pages integer,
-  created_at timestamptz not null default now()
-);
-create index if not exists idx_content_subject on public.content(subject);
-create index if not exists idx_content_type on public.content(type);
 
 -- =========================
 -- ANNOUNCEMENTS

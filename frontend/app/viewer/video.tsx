@@ -6,19 +6,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
 import { db } from "@/src/lib/supabase";
-import type { ContentItem } from "@/src/lib/types";
+import type { Lecture } from "@/src/lib/types";
 import { colors, spacing } from "@/src/theme/tokens";
 
 export default function VideoViewer() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [item, setItem] = useState<ContentItem | null>(null);
+  const [item, setItem] = useState<Lecture | null>(null);
 
   useEffect(() => {
     (async () => {
       if (!id) return;
-      const c = await db.getContentById(id);
-      setItem(c);
+      const l = await db.getLectureById(id);
+      setItem(l);
     })();
   }, [id]);
 
@@ -40,7 +40,7 @@ body{margin:0;background:#000;display:flex;align-items:center;justify-content:ce
 video{width:100%;height:100%;background:#000}
 </style></head>
 <body>
-<video controls autoplay playsinline src="${item.storage_path}"></video>
+<video controls autoplay playsinline src="${item.video_url}"></video>
 </body></html>`;
 
   return (
@@ -58,14 +58,13 @@ video{width:100%;height:100%;background:#000}
           <Text style={styles.headerTitle} numberOfLines={1}>
             {item.title}
           </Text>
-          <Text style={styles.headerSub} numberOfLines={1}>
-            {item.subject} • {item.duration_min ?? "—"} min
-          </Text>
+          {item.duration_min != null && (
+            <Text style={styles.headerSub}>{item.duration_min} min</Text>
+          )}
         </View>
       </View>
-      <View style={styles.videoWrap}>
+      <View testID="video-webview" style={styles.videoWrap}>
         <WebView
-          testID="video-webview"
           originWhitelist={["*"]}
           source={{ html }}
           allowsInlineMediaPlayback
@@ -74,8 +73,8 @@ video{width:100%;height:100%;background:#000}
         />
       </View>
       <View style={styles.body}>
-        <Text style={styles.bodyTitle}>About this class</Text>
-        <Text style={styles.bodyText}>{item.description}</Text>
+        <Text style={styles.bodyTitle}>About this lecture</Text>
+        <Text style={styles.bodyText}>{item.description ?? "No description available."}</Text>
       </View>
     </SafeAreaView>
   );
@@ -96,12 +95,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 15, fontWeight: "500", color: "#FFF" },
   headerSub: { fontSize: 12, color: "rgba(255,255,255,0.6)", marginTop: 2 },
   videoWrap: { aspectRatio: 16 / 9, backgroundColor: "#000" },
-  body: {
-    flex: 1,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    gap: spacing.sm,
-  },
+  body: { flex: 1, padding: spacing.lg, backgroundColor: colors.surface, gap: spacing.sm },
   bodyTitle: { fontSize: 15, fontWeight: "500", color: colors.onSurface },
   bodyText: { fontSize: 14, color: colors.onSurfaceSecondary, lineHeight: 21 },
 });

@@ -25,7 +25,11 @@ function formatINR(n: number) {
 export default function PaymentScreen() {
   const router = useRouter();
   const { session } = useAuth();
-  const { batchId, amount } = useLocalSearchParams<{ batchId: string; amount: string }>();
+  const { batchId, amount, batchName } = useLocalSearchParams<{
+    batchId: string;
+    amount: string;
+    batchName?: string;
+  }>();
   const amountNum = Number(amount ?? 0);
   const [step, setStep] = useState<Step>("review");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -35,11 +39,10 @@ export default function PaymentScreen() {
     setStep("processing");
     setErrorMsg(null);
     try {
-      // Mock: emulate calling Supabase Edge Function `create-payment-order`
+      // Mock: emulate Supabase Edge Function `create-payment-order`
       const order = await payments.createOrder(session.user.id, batchId!, amountNum);
-      // Simulate Razorpay checkout latency
       await new Promise((r) => setTimeout(r, 1400));
-      // Mock: emulate `verify-payment` edge function verifying signature and activating
+      // Mock: emulate `verify-payment` verifying signature + activating enrollment
       await payments.verifyAndActivate(session.user.id, batchId!, order.razorpay_order_id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setStep("success");
@@ -53,12 +56,7 @@ export default function PaymentScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={styles.headerRow}>
-        <Pressable
-          testID="payment-close"
-          onPress={() => router.back()}
-          style={styles.close}
-          hitSlop={12}
-        >
+        <Pressable testID="payment-close" onPress={() => router.back()} style={styles.close} hitSlop={12}>
           <Feather name="x" size={22} color={colors.onSurface} />
         </Pressable>
         <Text style={styles.headerTitle}>Checkout</Text>
@@ -69,8 +67,8 @@ export default function PaymentScreen() {
         {step === "review" && (
           <>
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>Order summary</Text>
-              <Text style={styles.cardTitle}>NEET 2026 Complete Program</Text>
+              <Text style={styles.cardLabel}>ORDER SUMMARY</Text>
+              <Text style={styles.cardTitle}>{batchName ?? "Batch enrollment"}</Text>
               <View style={styles.divider} />
               <View style={styles.rowLine}>
                 <Text style={styles.rowLabel}>Program fee</Text>
@@ -82,9 +80,7 @@ export default function PaymentScreen() {
               </View>
               <View style={styles.divider} />
               <View style={styles.rowLine}>
-                <Text style={[styles.rowLabel, { fontWeight: "500", color: colors.onSurface }]}>
-                  Total
-                </Text>
+                <Text style={[styles.rowLabel, { fontWeight: "500", color: colors.onSurface }]}>Total</Text>
                 <Text style={styles.total}>{formatINR(amountNum)}</Text>
               </View>
             </View>
@@ -95,9 +91,7 @@ export default function PaymentScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.gatewayTitle}>Razorpay (Test mode)</Text>
-                <Text style={styles.gatewaySub}>
-                  This is a mock checkout. No real money is charged.
-                </Text>
+                <Text style={styles.gatewaySub}>Mock checkout. No real money is charged.</Text>
               </View>
             </View>
           </>
@@ -107,19 +101,17 @@ export default function PaymentScreen() {
           <View style={styles.centerBig}>
             <ActivityIndicator size="large" color={colors.brand} />
             <Text style={styles.centerTitle}>Processing payment…</Text>
-            <Text style={styles.centerSub}>Please don't close the app.</Text>
+            <Text style={styles.centerSub}>Please don&apos;t close the app.</Text>
           </View>
         )}
 
         {step === "success" && (
           <View style={styles.centerBig} testID="payment-success">
-            <View style={[styles.successIcon]}>
+            <View style={styles.successIcon}>
               <Feather name="check" size={36} color={colors.onBrandPrimary} />
             </View>
             <Text style={styles.centerTitle}>Payment successful</Text>
-            <Text style={styles.centerSub}>
-              You're now enrolled. All resources are unlocked.
-            </Text>
+            <Text style={styles.centerSub}>You&apos;re enrolled. Your classes are now unlocked.</Text>
           </View>
         )}
 
@@ -146,11 +138,13 @@ export default function PaymentScreen() {
         )}
         {step === "success" && (
           <Pressable
-            testID="payment-done-button"
-            onPress={() => router.replace("/(tabs)")}
+            testID="payment-goto-class-button"
+            onPress={() =>
+              router.replace({ pathname: "/class/[batchId]/subjects", params: { batchId: batchId! } })
+            }
             style={({ pressed }) => [styles.payBtn, pressed && { opacity: 0.9 }]}
           >
-            <Text style={styles.payBtnText}>Continue</Text>
+            <Text style={styles.payBtnText}>Go to Class</Text>
           </Pressable>
         )}
         {step === "error" && (
