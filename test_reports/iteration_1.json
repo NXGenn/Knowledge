@@ -1,0 +1,37 @@
+{
+  "summary": "End-to-end frontend testing of Knowledge Pin (Expo Web preview, 390x844 mobile viewport). Signup, Sign-in, Home, Batch, Payment (mock Razorpay), Post-payment state, Library filters + PDF/Note/Recording viewers, Announcements list + detail, Profile, Logout and AuthGate redirect were all exercised. All primary user flows PASS. Only one notable gap: the [data-testid=\"pdf-webview\"] element is not queryable in the PDF viewer route on web preview.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "app/viewer/pdf.tsx",
+        "issue": "Navigating to /viewer/pdf?id=c-1 loads the screen but no element with testID 'pdf-webview' is found in the DOM. React-Native-WebView on web renders as an <iframe>; the testID prop may not be forwarded to the rendered iframe/root element, so automated tests and any UI relying on that hook cannot locate the viewer. Add a wrapping View with testID='pdf-webview' or pass testID on the WebView through props that also apply to the web fallback.",
+        "testID": "pdf-webview",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "global",
+       "issues": [
+        "Console deprecation warnings: 'shadow*' style props are deprecated (use boxShadow) and props.pointerEvents is deprecated (use style.pointerEvents). Non-blocking but should be cleaned up."
+       ]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Expose testID='pdf-webview' on the actual rendered element in app/viewer/pdf.tsx so it is present in the web DOM (e.g., wrap the WebView in <View testID=\"pdf-webview\"> or pass containerStyle/testID via a wrapping component).",
+    "Optional: replace deprecated shadow* styles with boxShadow and move pointerEvents into style to clear console warnings."
+  ],
+  "critical_code_review_comments": [
+    "AsyncStorage-mock supabase.ts is well-structured; payments.verifyAndActivate correctly flips status to 'paid' and creates/updates enrollment to 'active'. Verified via UI: hero card switched from 'Enroll for ₹24,999' to 'ENROLLED' badge, and after full test the Enroll-now CTA no longer appears on Home."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (no backend, mocked)", "frontend": "~95% (11/12 flows fully verified, PDF WebView selector missing)"},
+  "seed_data_creation": "Two disposable student accounts created during test run via /auth/signup (student{ts}@test.com and stud{ts}@t.com with password 'test1234'). Data lives in AsyncStorage of the test browser context only.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Auth data is stored in browser AsyncStorage (per-context). Each fresh Playwright context starts logged-out. Use /auth/signup to create a new account, then flow: home-batch-card → /batch → batch-enroll-cta → /payment → payment-pay-button → payment-success → payment-done-button. Tab bar testIDs: tab-home, tab-library, tab-announcements (labelled 'Updates'), tab-profile. Content ids: c-1 (pdf), c-2 (note), c-3 (recording). Announcement ids start with a-1. On the Library screen, filter-type-{all,pdf,note,recording} and filter-subject-{All,Physics,Chemistry,Biology} filter correctly (verified pdf filter shrinks list to 2 items).",
+  "rca_of_issue": "pdf-webview missing: react-native-webview on web target renders an <iframe> and its testID prop is not forwarded to the DOM element that Playwright can query via [data-testid]. Fix by wrapping the WebView with a plain <View testID=\"pdf-webview\"> so the attribute lands on a queryable DOM node."
+}
