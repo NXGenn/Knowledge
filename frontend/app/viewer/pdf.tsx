@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
-import { db } from "@/src/lib/supabase";
+import { db, storageApi } from "@/src/lib/supabase";
 import type { Note } from "@/src/lib/types";
 import { colors, spacing } from "@/src/theme/tokens";
 
@@ -13,16 +13,22 @@ export default function PdfViewer() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<Note | null>(null);
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       if (!id) return;
       const n = await db.getNoteById(id);
       setItem(n);
+      if (n) {
+        // RLS-gated: only an enrolled student gets a short-lived signed URL.
+        const url = await storageApi.getSignedPdfUrl(n.storage_path);
+        setSignedUrl(url);
+      }
     })();
   }, [id]);
 
-  if (!item) {
+  if (!item || !signedUrl) {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.center}>
@@ -32,7 +38,7 @@ export default function PdfViewer() {
     );
   }
 
-  const gdocsUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(item.pdf_url)}&embedded=true`;
+  const gdocsUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(signedUrl)}&embedded=true`;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>

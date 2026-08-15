@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { db } from "@/src/lib/supabase";
 import type { Chapter, Lecture, Note } from "@/src/lib/types";
+import { youtubeThumbnail } from "@/src/lib/youtube";
 import { colors, radius, spacing } from "@/src/theme/tokens";
 
 type Tab = "lectures" | "notes";
@@ -115,8 +116,12 @@ export default function ChapterScreen() {
                   style={({ pressed }) => [styles.lectureCard, pressed && { opacity: 0.92 }]}
                 >
                   <View style={styles.thumbWrap}>
-                    {l.thumbnail_url ? (
-                      <Image source={{ uri: l.thumbnail_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    {l.youtube_video_id ? (
+                      <Image
+                        source={{ uri: youtubeThumbnail(l.youtube_video_id) }}
+                        style={StyleSheet.absoluteFill}
+                        contentFit="cover"
+                      />
                     ) : (
                       <View style={[StyleSheet.absoluteFill, styles.thumbFallback]} />
                     )}

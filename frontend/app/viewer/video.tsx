@@ -7,6 +7,7 @@ import { WebView } from "react-native-webview";
 
 import { db } from "@/src/lib/supabase";
 import type { Lecture } from "@/src/lib/types";
+import { youtubeEmbedUrl } from "@/src/lib/youtube";
 import { colors, spacing } from "@/src/theme/tokens";
 
 export default function VideoViewer() {
@@ -32,15 +33,20 @@ export default function VideoViewer() {
     );
   }
 
+  const embed = youtubeEmbedUrl(item.youtube_video_id);
+  // Privacy-enhanced YouTube embed wrapped so it fills the player area.
   const html = `<!DOCTYPE html>
 <html><head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
-body{margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh}
-video{width:100%;height:100%;background:#000}
+html,body{margin:0;background:#000;height:100%}
+.wrap{position:relative;width:100%;height:100%;}
+iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
 </style></head>
 <body>
-<video controls autoplay playsinline src="${item.video_url}"></video>
+<div class="wrap">
+<iframe src="${embed}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</div>
 </body></html>`;
 
   return (
@@ -69,6 +75,8 @@ video{width:100%;height:100%;background:#000}
           source={{ html }}
           allowsInlineMediaPlayback
           mediaPlaybackRequiresUserAction={false}
+          javaScriptEnabled
+          domStorageEnabled
           style={{ flex: 1, backgroundColor: "#000" }}
         />
       </View>

@@ -64,9 +64,8 @@ export interface Lecture {
   id: string;
   chapter_id: string;
   title: string;
-  video_url: string;
+  youtube_video_id: string; // extracted from the admin-entered YouTube URL
   duration_min: number | null;
-  thumbnail_url: string | null;
   description: string | null;
   position: number;
   created_at: string;
@@ -76,7 +75,7 @@ export interface Note {
   id: string;
   chapter_id: string;
   title: string;
-  pdf_url: string;
+  storage_path: string; // key inside the private Supabase Storage bucket 'content'
   description: string | null;
   position: number;
   created_at: string;

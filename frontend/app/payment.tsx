@@ -12,8 +12,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { RazorpayCheckout, type RzpOrder } from "@/src/components/RazorpayCheckout";
 import { useAuth } from "@/src/lib/auth-context";
-import { payments } from "@/src/lib/supabase";
+import { hasSupabase, payments, realPayments } from "@/src/lib/supabase";
 import { colors, radius, spacing } from "@/src/theme/tokens";
 
 type Step = "review" | "processing" | "success" | "error";
@@ -33,22 +34,57 @@ export default function PaymentScreen() {
   const amountNum = Number(amount ?? 0);
   const [step, setStep] = useState<Step>("review");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [order, setOrder] = useState<RzpOrder | null>(null);
+  const [showCheckout, setShowCheckout] = useState(false);
 
   async function payNow() {
     if (!session) return;
-    setStep("processing");
     setErrorMsg(null);
+
+    // ---- REAL: Supabase Edge Functions + Razorpay WebView checkout ----
+    if (hasSupabase) {
+      setStep("processing");
+      try {
+        const ord = await realPayments.createOrder(batchId!);
+        setOrder(ord);
+        setStep("review");
+        setShowCheckout(true);
+      } catch (e: any) {
+        setErrorMsg(e?.message ?? "Could not start payment");
+        setStep("error");
+      }
+      return;
+    }
+
+    // ---- MOCK: fully simulated create + verify ----
+    setStep("processing");
     try {
-      // Mock: emulate Supabase Edge Function `create-payment-order`
-      const order = await payments.createOrder(session.user.id, batchId!, amountNum);
+      const ord = await payments.createOrder(session.user.id, batchId!, amountNum);
       await new Promise((r) => setTimeout(r, 1400));
-      // Mock: emulate `verify-payment` verifying signature + activating enrollment
-      await payments.verifyAndActivate(session.user.id, batchId!, order.razorpay_order_id);
+      await payments.verifyAndActivate(session.user.id, batchId!, ord.razorpay_order_id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setStep("success");
     } catch (e: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       setErrorMsg(e?.message ?? "Payment failed");
+      setStep("error");
+    }
+  }
+
+  async function onCheckoutSuccess(r: {
+    razorpay_payment_id: string;
+    razorpay_order_id: string;
+    razorpay_signature: string;
+  }) {
+    setShowCheckout(false);
+    setStep("processing");
+    try {
+      await realPayments.verify({ batchId: batchId!, ...r });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setStep("success");
+    } catch (e: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      setErrorMsg(e?.message ?? "Payment could not be verified");
       setStep("error");
     }
   }
@@ -90,8 +126,12 @@ export default function PaymentScreen() {
                 <Feather name="credit-card" size={18} color={colors.brand} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.gatewayTitle}>Razorpay (Test mode)</Text>
-                <Text style={styles.gatewaySub}>Mock checkout. No real money is charged.</Text>
+                <Text style={styles.gatewayTitle}>Razorpay{hasSupabase ? "" : " (Test mode)"}</Text>
+                <Text style={styles.gatewaySub}>
+                  {hasSupabase
+                    ? "Secure payment via Razorpay Checkout."
+                    : "Mock checkout. No real money is charged."}
+                </Text>
               </View>
             </View>
           </>
@@ -139,9 +179,7 @@ export default function PaymentScreen() {
         {step === "success" && (
           <Pressable
             testID="payment-goto-class-button"
-            onPress={() =>
-              router.replace({ pathname: "/class/[batchId]/subjects", params: { batchId: batchId! } })
-            }
+            onPress={() => router.replace({ pathname: "/class/[batchId]/subjects", params: { batchId: batchId! } })}
             style={({ pressed }) => [styles.payBtn, pressed && { opacity: 0.9 }]}
           >
             <Text style={styles.payBtnText}>Go to Class</Text>
@@ -157,6 +195,21 @@ export default function PaymentScreen() {
           </Pressable>
         )}
       </View>
+
+      {order && session && (
+        <RazorpayCheckout
+          visible={showCheckout}
+          order={order}
+          studentName={session.user.full_name}
+          studentEmail={session.user.email}
+          batchName={batchName ?? "Batch enrollment"}
+          onSuccess={onCheckoutSuccess}
+          onClose={() => {
+            setShowCheckout(false);
+            setStep("review");
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }

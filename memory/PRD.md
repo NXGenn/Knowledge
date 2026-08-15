@@ -1,54 +1,59 @@
 # Knowledge Pin — Product Requirements Document
 
 ## Overview
-A minimal, iOS-native-clean student mobile app for a single-batch coaching
-program. Built on React Native / Expo (student) with a Supabase-shaped data
-layer that is currently backed by a local AsyncStorage mock and is ready to
-swap in real Supabase Auth + Postgres + Storage + Edge Functions with zero
-UI changes.
+Minimal, iOS-native-clean student mobile app (React Native / Expo) for coaching
+batches. Backend is **Supabase-only** by design, implemented in **dual mode**:
+- No env vars → local AsyncStorage mock (preview works instantly).
+- `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY` present → real
+  Supabase Auth + Postgres + RLS + private Storage + Edge Functions, with zero
+  UI/code changes.
 
 ## Personas
-- **Student**: signs up, browses the batch, enrolls via Razorpay, consumes
-  PDFs / handwritten notes / class recordings, reads announcements.
-- **Admin** (future, web): manages batches, content, announcements, students.
+- **Student**: signs up, browses batches, purchases (Razorpay), consumes
+  YouTube lectures + private-storage PDF notes, reads announcements.
+- **Admin** (future, web): manages batches/subjects/chapters/lectures/notes/
+  announcements/students; only admin can write (enforced via RLS `app_metadata`).
 
-## Core flows (v1)
-1. **Auth** — email + password sign-up / sign-in with local session persistence.
-2. **Home Dashboard** — greeting, active-batch hero card, quick actions
-   (PDFs / Notes / Videos), recent announcements.
-3. **Batch Detail** — hero image, syllabus per subject, feature list, sticky
-   glassmorphic "Enroll now — ₹X" footer CTA.
-4. **Checkout (mock Razorpay)** — review → processing → success/error → returns
-   to home with active enrollment.
-5. **Content Library** — filter by type (All / PDFs / Notes / Videos) and by
-   subject (All / Physics / Chemistry / Biology) with row-based cards.
-6. **PDF Viewer** — WebView + Google Docs viewer.
-7. **Video Player** — inline HTML5 video via WebView.
-8. **Notes Viewer** — clean typographic reader.
-9. **Announcements** — chronological feed + detail screen.
-10. **Profile** — user card, enrollment status pill, payment history, sign out.
+## Content hierarchy (fully DB-driven)
+`Batch → Subject → Chapter → (Lectures | Notes)` — nothing hardcoded; new rows
+added by an admin appear automatically.
+- Lecture: `title, youtube_video_id, duration_min, description, chapter_id`
+- Note: `title, storage_path (private bucket 'content'), description, chapter_id`
 
-## Design
-See `/app/design_guidelines.json`. Personality: **iOS-Native Clean**. Palette:
-Sage Green (#2B5F4A) + neutral slate. 4-tab bottom nav with glass background.
+## Core flows (v1) — all implemented & tested (mock)
+1. Auth (email/password) with session persistence.
+2. Browse Batches — Purchase / Go-to-Class button driven by real enrollment.
+3. Purchase → Razorpay → verify → enrollment active → button flips.
+4. Go to Class → Subjects → Chapters → Chapter (Lectures | Notes tabs).
+5. Lecture → privacy-enhanced YouTube (`youtube-nocookie`) player.
+6. Note → 5-min signed URL from private Supabase Storage → PDF viewer.
+7. Announcements feed + detail. Profile with My Batches + payment history.
 
-## Data model (Supabase Postgres — see /app/supabase/migrations)
-- `profiles`, `batches`, `enrollments`, `payments`, `content`, `announcements`
-- RLS: students read only their own rows; content readable only when enrolled;
-  storage bucket `content` is private, gated by `is_enrolled()`.
+## Payments (Razorpay, Supabase-only)
+Real mode uses Edge Functions `create-payment-order` → Razorpay Checkout
+(WebView, Expo-Go friendly) → `verify-payment` (HMAC) → enrollment active;
+`razorpay-webhook` as backup. Mock mode simulates the whole flow.
 
-## Payments
-Razorpay via three Supabase Edge Functions:
-- `create-payment-order` (server creates order + payment row)
-- `verify-payment` (HMAC signature verify → mark paid → activate enrollment)
-- `razorpay-webhook` (belt-and-braces via webhook)
+## Files
+- App: `/app/frontend/app/**`, shared `/app/frontend/src/**`
+- Backend facade: `src/lib/supabase.ts` (switches mock/real)
+  - `src/lib/real-backend.ts` (Supabase), `src/lib/mock-backend.ts` (AsyncStorage)
+  - `src/lib/supabase-client.ts` (client + hasSupabase), `src/lib/youtube.ts`
+- SQL + functions: `/app/supabase/**` (001 schema, 002 RLS, 003 reconcile+seed,
+  functions/*, README with full setup)
 
-For v1 the flow is fully mocked; the real edge-function TypeScript lives in
-`/app/supabase/functions/` ready to deploy.
+## Implemented (2026-06)
+- Full Batch→Subject→Chapter→Lectures/Notes hierarchy, data-driven.
+- Dual-mode real Supabase (auth/db/storage) + YouTube lectures + signed-URL PDFs.
+- Razorpay via Edge Functions + WebView checkout (real) and mock fallback.
 
-## Known mocks / future work
-- **MOCKED**: Razorpay checkout (client-side simulation of order + verify).
-- **MOCKED**: Backend — currently AsyncStorage; replace with real Supabase
-  client once URL + anon key are provided (see `/app/supabase/README.md`).
-- Admin web (Next.js) is not built in v1; scoped for a subsequent iteration.
-- Push notifications not wired in v1 (per user choice).
+## Pending / user actions to go fully live
+- User must add the two `EXPO_PUBLIC_SUPABASE_*` env vars.
+- Run SQL 001/002/003; disable email confirmation; create private `content`
+  bucket + upload PDFs; deploy 3 Edge Functions + set Razorpay secrets.
+- Admin web (Next.js) not in v1.
+
+## Known limitations
+- Video WebView shows "unsupported platform" in the **web preview only**;
+  plays correctly in Expo Go on a device.
+- Real end-to-end payment/PDF requires the user's deployed functions + bucket.

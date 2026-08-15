@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { AuthProvider, useAuth } from "@/src/lib/auth-context";
+import { registerSupabaseAutoRefresh } from "@/src/lib/supabase-client";
 
 LogBox.ignoreAllLogs(true);
 
@@ -57,6 +58,10 @@ export default function RootLayout() {
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
+
+  useEffect(() => {
+    registerSupabaseAutoRefresh();
+  }, []);
 
   if (!loaded && !error) return null;
 

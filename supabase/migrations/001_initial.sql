@@ -71,15 +71,14 @@ create table if not exists public.chapters (
 create index if not exists idx_chapters_subject on public.chapters(subject_id);
 
 -- =========================
--- LECTURES (belong to a chapter)
+-- LECTURES (belong to a chapter) — YouTube-backed
 -- =========================
 create table if not exists public.lectures (
   id uuid primary key default gen_random_uuid(),
   chapter_id uuid not null references public.chapters(id) on delete cascade,
   title text not null,
-  video_url text not null,          -- key inside private storage bucket 'content'
+  youtube_video_id text not null,  -- extracted from admin-entered YouTube URL
   duration_min integer,
-  thumbnail_url text,
   description text,
   position integer not null default 0,
   created_at timestamptz not null default now()
@@ -87,13 +86,13 @@ create table if not exists public.lectures (
 create index if not exists idx_lectures_chapter on public.lectures(chapter_id);
 
 -- =========================
--- NOTES (belong to a chapter)
+-- NOTES (belong to a chapter) — private Storage PDFs
 -- =========================
 create table if not exists public.notes (
   id uuid primary key default gen_random_uuid(),
   chapter_id uuid not null references public.chapters(id) on delete cascade,
   title text not null,
-  pdf_url text not null,            -- key inside private storage bucket 'content'
+  storage_path text not null,       -- key inside the private 'content' storage bucket
   description text,
   position integer not null default 0,
   created_at timestamptz not null default now()

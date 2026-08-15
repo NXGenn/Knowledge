@@ -70,38 +70,43 @@ export const SEED_CHAPTERS: Chapter[] = [
   { id: "ch-jmath-2", subject_id: "sub-jee-math", name: "Trigonometry", position: 2, created_at: now() },
 ];
 
-const V1 = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
-const V2 = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4";
-const V3 = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
-const THUMB = "https://images.unsplash.com/photo-1764806677922-7fcdd077b09b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBzdHVkZW50JTIwc3R1ZHlpbmclMjB0YWJsZXQlMjBtb2Rlcm58ZW58MHx8fHwxNzg2NDcyMDIzfDA&ixlib=rb-4.1.0&q=85";
-const PDF = "https://www.orimi.com/pdf-test.pdf";
+const YT = {
+  newtonLaws: "kKKM8Y-u7ds", // CrashCourse: Newton's Laws of Motion
+  friction: "fo_pmp5rtzo", // CrashCourse: Friction
+  circular: "b6ONhSjJPXo", // CrashCourse: Uniform Circular Motion
+  kinematics: "ZM8ECpBuQYE", // CrashCourse: Motion in a Straight Line
+  projectile: "M5uOIy-JT2o", // CrashCourse: Projectile Motion
+  cell: "8IlzKri08kk", // CrashCourse: Eukaryopolis - The City of Cells
+  inertia: "fXW-QjBsruE", // CrashCourse: Torque & Moment of Inertia
+};
+const PDF_PATH = "samples/pdf-test.pdf"; // key inside the private 'content' bucket
 
 export const SEED_LECTURES: Lecture[] = [
   // Laws of Motion
-  { id: "lec-1", chapter_id: "ch-phy-3", title: "Introduction to Newton's Laws", video_url: V1, duration_min: 42, thumbnail_url: THUMB, description: "The three laws of motion with intuition and everyday examples.", position: 1, created_at: ago(2 * DAY) },
-  { id: "lec-2", chapter_id: "ch-phy-3", title: "Friction & Its Applications", video_url: V2, duration_min: 38, thumbnail_url: THUMB, description: "Static vs kinetic friction, laws of friction and problem solving.", position: 2, created_at: ago(1 * DAY) },
-  { id: "lec-3", chapter_id: "ch-phy-3", title: "Circular Motion & Banking", video_url: V3, duration_min: 45, thumbnail_url: THUMB, description: "Centripetal force, banking of roads and conical pendulum.", position: 3, created_at: ago(6 * HR) },
+  { id: "lec-1", chapter_id: "ch-phy-3", title: "Introduction to Newton's Laws", youtube_video_id: YT.newtonLaws, duration_min: 42, description: "The three laws of motion with intuition and everyday examples.", position: 1, created_at: ago(2 * DAY) },
+  { id: "lec-2", chapter_id: "ch-phy-3", title: "Friction & Its Applications", youtube_video_id: YT.friction, duration_min: 38, description: "Static vs kinetic friction, laws of friction and problem solving.", position: 2, created_at: ago(1 * DAY) },
+  { id: "lec-3", chapter_id: "ch-phy-3", title: "Circular Motion & Banking", youtube_video_id: YT.circular, duration_min: 45, description: "Centripetal force, banking of roads and conical pendulum.", position: 3, created_at: ago(6 * HR) },
   // Kinematics
-  { id: "lec-4", chapter_id: "ch-phy-2", title: "Motion in a Straight Line", video_url: V1, duration_min: 50, thumbnail_url: THUMB, description: "Displacement, velocity, acceleration and equations of motion.", position: 1, created_at: ago(3 * DAY) },
-  { id: "lec-5", chapter_id: "ch-phy-2", title: "Projectile Motion", video_url: V2, duration_min: 40, thumbnail_url: THUMB, description: "Range, height, time of flight and trajectory equations.", position: 2, created_at: ago(2 * DAY) },
+  { id: "lec-4", chapter_id: "ch-phy-2", title: "Motion in a Straight Line", youtube_video_id: YT.kinematics, duration_min: 50, description: "Displacement, velocity, acceleration and equations of motion.", position: 1, created_at: ago(3 * DAY) },
+  { id: "lec-5", chapter_id: "ch-phy-2", title: "Projectile Motion", youtube_video_id: YT.projectile, duration_min: 40, description: "Range, height, time of flight and trajectory equations.", position: 2, created_at: ago(2 * DAY) },
   // Cell Biology
-  { id: "lec-6", chapter_id: "ch-bio-1", title: "Prokaryotic vs Eukaryotic Cells", video_url: V3, duration_min: 55, thumbnail_url: THUMB, description: "Structural differences and cell organelles overview.", position: 1, created_at: ago(1 * DAY) },
+  { id: "lec-6", chapter_id: "ch-bio-1", title: "Prokaryotic vs Eukaryotic Cells", youtube_video_id: YT.cell, duration_min: 55, description: "Structural differences and cell organelles overview.", position: 1, created_at: ago(1 * DAY) },
   // JEE Rotational Motion
-  { id: "lec-7", chapter_id: "ch-jphy-1", title: "Moment of Inertia", video_url: V1, duration_min: 48, thumbnail_url: THUMB, description: "Definition, theorems and standard bodies.", position: 1, created_at: ago(4 * DAY) },
+  { id: "lec-7", chapter_id: "ch-jphy-1", title: "Moment of Inertia", youtube_video_id: YT.inertia, duration_min: 48, description: "Definition, theorems and standard bodies.", position: 1, created_at: ago(4 * DAY) },
 ];
 
 export const SEED_NOTES: Note[] = [
   // Laws of Motion
-  { id: "note-1", chapter_id: "ch-phy-3", title: "Newton's Laws — Handwritten Notes", pdf_url: PDF, description: "Complete class notes with solved examples.", position: 1, created_at: ago(2 * DAY) },
-  { id: "note-2", chapter_id: "ch-phy-3", title: "Free Body Diagram Practice Sheet", pdf_url: PDF, description: "25 FBD problems with answer key.", position: 2, created_at: ago(1 * DAY) },
+  { id: "note-1", chapter_id: "ch-phy-3", title: "Newton's Laws — Handwritten Notes", storage_path: PDF_PATH, description: "Complete class notes with solved examples.", position: 1, created_at: ago(2 * DAY) },
+  { id: "note-2", chapter_id: "ch-phy-3", title: "Free Body Diagram Practice Sheet", storage_path: PDF_PATH, description: "25 FBD problems with answer key.", position: 2, created_at: ago(1 * DAY) },
   // Units & Measurements
-  { id: "note-3", chapter_id: "ch-phy-1", title: "Dimensional Analysis Formula Book", pdf_url: PDF, description: "All formulas + significant figures rules.", position: 1, created_at: ago(5 * DAY) },
+  { id: "note-3", chapter_id: "ch-phy-1", title: "Dimensional Analysis Formula Book", storage_path: PDF_PATH, description: "All formulas + significant figures rules.", position: 1, created_at: ago(5 * DAY) },
   // Structure of Atom
-  { id: "note-4", chapter_id: "ch-chem-2", title: "Quantum Numbers Summary", pdf_url: PDF, description: "One-page revision sheet.", position: 1, created_at: ago(3 * DAY) },
+  { id: "note-4", chapter_id: "ch-chem-2", title: "Quantum Numbers Summary", storage_path: PDF_PATH, description: "One-page revision sheet.", position: 1, created_at: ago(3 * DAY) },
   // Genetics
-  { id: "note-5", chapter_id: "ch-bio-2", title: "Mendelian Genetics Cheat Sheet", pdf_url: PDF, description: "Monohybrid, dihybrid crosses and exceptions.", position: 1, created_at: ago(2 * DAY) },
+  { id: "note-5", chapter_id: "ch-bio-2", title: "Mendelian Genetics Cheat Sheet", storage_path: PDF_PATH, description: "Monohybrid, dihybrid crosses and exceptions.", position: 1, created_at: ago(2 * DAY) },
   // JEE Trigonometry
-  { id: "note-6", chapter_id: "ch-jmath-2", title: "Trigonometric Identities Master List", pdf_url: PDF, description: "Every identity you need for JEE.", position: 1, created_at: ago(1 * DAY) },
+  { id: "note-6", chapter_id: "ch-jmath-2", title: "Trigonometric Identities Master List", storage_path: PDF_PATH, description: "Every identity you need for JEE.", position: 1, created_at: ago(1 * DAY) },
 ];
 
 export const SEED_ANNOUNCEMENTS: Announcement[] = [
