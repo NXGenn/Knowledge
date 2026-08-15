@@ -42,7 +42,13 @@ export default function SignupScreen() {
       await signUp({ full_name: fullName, email, password, phone });
       router.replace("/(tabs)");
     } catch (e: any) {
-      setError(e?.message ?? "Sign up failed");
+      const msg = e?.message ?? "Sign up failed";
+      // Email-confirmation flow: guide the user to their inbox, then to sign in.
+      if (/confirm/i.test(msg)) {
+        setError("✓ Account created! Please confirm your email, then sign in.");
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
