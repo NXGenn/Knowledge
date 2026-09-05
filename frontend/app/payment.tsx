@@ -2,14 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { RazorpayCheckout, type RzpOrder } from "@/src/components/RazorpayCheckout";
@@ -26,43 +19,45 @@ function formatINR(n: number) {
 export default function PaymentScreen() {
   const router = useRouter();
   const { session } = useAuth();
-  const { batchId, amount, batchName } = useLocalSearchParams<{
-    batchId: string;
-    amount: string;
-    batchName?: string;
-  }>();
+  const { batchId, amount, batchName } = useLocalSearchParams<{ batchId: string; amount: string; batchName?: string }>();
   const amountNum = Number(amount ?? 0);
   const [step, setStep] = useState<Step>("review");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [order, setOrder] = useState<RzpOrder | null>(null);
   const [showCheckout, setShowCheckout] = useState(false);
+  const [isSimulated, setIsSimulated] = useState(false);
 
   async function payNow() {
     if (!session) return;
     setErrorMsg(null);
+    setIsSimulated(false);
+    setStep("processing");
 
-    // ---- REAL: Supabase Edge Functions + Razorpay WebView checkout ----
-    if (hasSupabase) {
-      setStep("processing");
-      try {
+    try {
+      // With Supabase configured, the Edge Function decides whether to use
+      // Razorpay or the server-side simulation fallback.
+      if (hasSupabase) {
         const ord = await realPayments.createOrder(batchId!);
+
+        if (ord.simulated) {
+          setIsSimulated(true);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          setStep("success");
+          return;
+        }
+
         setOrder(ord);
         setStep("review");
         setShowCheckout(true);
-      } catch (e: any) {
-        setErrorMsg(e?.message ?? "Could not start payment");
-        setStep("error");
+        return;
       }
-      return;
-    }
 
-    // ---- MOCK: fully simulated create + verify ----
-    setStep("processing");
-    try {
+      // Fully local mock mode when Supabase is not configured.
       const ord = await payments.createOrder(session.user.id, batchId!, amountNum);
       await new Promise((r) => setTimeout(r, 1400));
       await payments.verifyAndActivate(session.user.id, batchId!, ord.razorpay_order_id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setIsSimulated(true);
       setStep("success");
     } catch (e: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
@@ -128,9 +123,7 @@ export default function PaymentScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.gatewayTitle}>Razorpay{hasSupabase ? "" : " (Test mode)"}</Text>
                 <Text style={styles.gatewaySub}>
-                  {hasSupabase
-                    ? "Secure payment via Razorpay Checkout."
-                    : "Mock checkout. No real money is charged."}
+                  {hasSupabase ? "Secure payment via Razorpay Checkout." : "Mock checkout. No real money is charged."}
                 </Text>
               </View>
             </View>
@@ -150,8 +143,10 @@ export default function PaymentScreen() {
             <View style={styles.successIcon}>
               <Feather name="check" size={36} color={colors.onBrandPrimary} />
             </View>
-            <Text style={styles.centerTitle}>Payment successful</Text>
-            <Text style={styles.centerSub}>You&apos;re enrolled. Your classes are now unlocked.</Text>
+            <Text style={styles.centerTitle}>{isSimulated ? "Payment simulated" : "Payment successful"}</Text>
+            <Text style={styles.centerSub}>
+              You&apos;re enrolled. Your classes are now unlocked.
+            </Text>
           </View>
         )}
 
@@ -168,29 +163,17 @@ export default function PaymentScreen() {
 
       <View style={styles.footer}>
         {step === "review" && (
-          <Pressable
-            testID="payment-pay-button"
-            onPress={payNow}
-            style={({ pressed }) => [styles.payBtn, pressed && { opacity: 0.9 }]}
-          >
+          <Pressable testID="payment-pay-button" onPress={payNow} style={({ pressed }) => [styles.payBtn, pressed && { opacity: 0.9 }]}>
             <Text style={styles.payBtnText}>Pay {formatINR(amountNum)}</Text>
           </Pressable>
         )}
         {step === "success" && (
-          <Pressable
-            testID="payment-goto-class-button"
-            onPress={() => router.replace({ pathname: "/class/[batchId]/subjects", params: { batchId: batchId! } })}
-            style={({ pressed }) => [styles.payBtn, pressed && { opacity: 0.9 }]}
-          >
+          <Pressable testID="payment-goto-class-button" onPress={() => router.replace({ pathname: "/class/[batchId]/subjects", params: { batchId: batchId! } })} style={({ pressed }) => [styles.payBtn, pressed && { opacity: 0.9 }]}>
             <Text style={styles.payBtnText}>Go to Class</Text>
           </Pressable>
         )}
         {step === "error" && (
-          <Pressable
-            testID="payment-retry-button"
-            onPress={payNow}
-            style={({ pressed }) => [styles.payBtn, pressed && { opacity: 0.9 }]}
-          >
+          <Pressable testID="payment-retry-button" onPress={payNow} style={({ pressed }) => [styles.payBtn, pressed && { opacity: 0.9 }]}>
             <Text style={styles.payBtnText}>Try again</Text>
           </Pressable>
         )}
@@ -216,26 +199,11 @@ export default function PaymentScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.divider,
-  },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   close: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontSize: 16, fontWeight: "500", color: colors.onSurface },
   scroll: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
-  card: {
-    padding: spacing.lg,
-    backgroundColor: colors.surfaceSecondary,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.sm,
-  },
+  card: { padding: spacing.lg, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, gap: spacing.sm },
   cardLabel: { fontSize: 11, color: colors.muted, letterSpacing: 0.6 },
   cardTitle: { fontSize: 17, fontWeight: "500", color: colors.onSurface },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.sm },
@@ -243,59 +211,16 @@ const styles = StyleSheet.create({
   rowLabel: { fontSize: 14, color: colors.onSurfaceSecondary },
   rowValue: { fontSize: 14, color: colors.onSurface },
   total: { fontSize: 20, fontWeight: "500", color: colors.brand },
-  gatewayCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.surfaceSecondary,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  gatewayIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.brandTertiary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  gatewayCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  gatewayIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.brandTertiary, alignItems: "center", justifyContent: "center" },
   gatewayTitle: { fontSize: 14, fontWeight: "500", color: colors.onSurface },
   gatewaySub: { fontSize: 12, color: colors.muted, marginTop: 2 },
   centerBig: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing["3xl"], gap: spacing.md },
-  successIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: colors.success,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.sm,
-  },
-  errIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "#FEE2E2",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.sm,
-  },
+  successIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.success, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
+  errIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: "#FEE2E2", alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
   centerTitle: { fontSize: 20, fontWeight: "500", color: colors.onSurface },
   centerSub: { fontSize: 14, color: colors.muted, textAlign: "center", maxWidth: 300 },
-  footer: {
-    padding: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
-    backgroundColor: colors.surface,
-  },
-  payBtn: {
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.brand,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  footer: { padding: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider, backgroundColor: colors.surface },
+  payBtn: { height: 52, borderRadius: radius.md, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" },
   payBtnText: { color: colors.onBrandPrimary, fontSize: 16, fontWeight: "500" },
 });
