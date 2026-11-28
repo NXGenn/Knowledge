@@ -1,8 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   StyleSheet,
   Text,
@@ -140,8 +141,14 @@ iframe{
 </html>`
     : "";
 
+  const entrance = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(entrance, { toValue: 1, duration: 480, useNativeDriver: true }).start();
+  }, [entrance]);
+
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <Animated.View style={{ flex: 1, opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
       <View style={styles.header}>
         <Pressable
           testID="video-back-button"
@@ -196,6 +203,7 @@ iframe{
           {item.description ?? "No description available."}
         </Text>
       </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
