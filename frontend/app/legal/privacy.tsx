@@ -1,0 +1,8 @@
+import LegalPage from "./_page";
+export default function Privacy(){return <LegalPage title="Privacy Policy" sections={[
+{heading:"Information we collect",body:"Knowledge may collect information you provide when creating an account, including your name, email address and optional phone number, as well as account, enrollment and transaction records needed to operate the learning service."},
+{heading:"How we use information",body:"We use information to create and manage accounts, provide course access, process and record payments, respond to support requests, maintain security and improve the service."},
+{heading:"Service providers",body:"We use service providers including Supabase for authentication, database and storage, Razorpay for payment processing where applicable, and Bunny Stream for video delivery. These providers process information as needed to provide their services."},
+{heading:"Security and retention",body:"We take reasonable measures to protect information. We retain information for as long as needed to provide the service and meet applicable legal, accounting and security obligations."},
+{heading:"Your choices and deletion",body:"You may request account and personal-data deletion by contacting knowledgepin097@gmail.com. Some records may be retained where legally required. We will review and process requests as applicable."},
+{heading:"Contact",body:"For privacy questions or requests, email knowledgepin097@gmail.com."}]}/>}
