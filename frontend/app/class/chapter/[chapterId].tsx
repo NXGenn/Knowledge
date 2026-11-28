@@ -1,9 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -109,8 +110,8 @@ export default function ChapterScreen() {
               <EmptyState icon="video-off" title="No lectures yet" text="Lectures for this chapter will appear here." />
             ) : (
               lectures.map((l) => (
+                <AnimatedCard key={l.id}>
                 <Pressable
-                  key={l.id}
                   testID={`lecture-item-${l.id}`}
                   onPress={() => router.push({ pathname: "/viewer/video", params: { id: l.id } })}
                   style={({ pressed }) => [styles.lectureCard, pressed && { opacity: 0.92 }]}
@@ -155,6 +156,7 @@ export default function ChapterScreen() {
                     ) : null}
                   </View>
                 </Pressable>
+                </AnimatedCard>
               ))
             )
           ) : notes.length === 0 ? (
@@ -187,6 +189,18 @@ export default function ChapterScreen() {
         </ScrollView>
       )}
     </SafeAreaView>
+  );
+}
+
+function AnimatedCard({ children }: { children: React.ReactNode }) {
+  const progress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(progress, { toValue: 1, duration: 420, useNativeDriver: true }).start();
+  }, [progress]);
+  return (
+    <Animated.View style={{ opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+      {children}
+    </Animated.View>
   );
 }
 
