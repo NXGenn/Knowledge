@@ -116,15 +116,25 @@ export default function ChapterScreen() {
                   style={({ pressed }) => [styles.lectureCard, pressed && { opacity: 0.92 }]}
                 >
                   <View style={styles.thumbWrap}>
-                    {l.youtube_video_id ? (
-                      <Image
-                        source={{ uri: youtubeThumbnail(l.youtube_video_id) }}
-                        style={StyleSheet.absoluteFill}
-                        contentFit="cover"
-                      />
-                    ) : (
-                      <View style={[StyleSheet.absoluteFill, styles.thumbFallback]} />
-                    )}
+                    {(l.video_provider ?? "youtube") === "youtube" &&
+                        (l.video_id ?? l.youtube_video_id) ? (
+                          <Image
+                            source={{
+                              uri: youtubeThumbnail(
+                                l.video_id ?? l.youtube_video_id!
+                              ),
+                            }}
+                            style={StyleSheet.absoluteFill}
+                            contentFit="cover"
+                          />
+                        ) : (
+                          <View
+                            style={[
+                              StyleSheet.absoluteFill,
+                              styles.thumbFallback,
+                            ]}
+                          />
+                        )}
                     <View style={styles.playOverlay}>
                       <Feather name="play" size={18} color="#FFF" />
                     </View>

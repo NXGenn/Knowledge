@@ -13,6 +13,9 @@ Deno.serve(async (req) => {
   try {
     const raw = await req.text();
     const sig = req.headers.get("x-razorpay-signature") ?? "";
+
+
+    
     const expected = createHmac("sha256", WEBHOOK_SECRET).update(raw).digest("hex");
     if (expected !== sig) return new Response("bad signature", { status: 400 });
 

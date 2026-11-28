@@ -64,7 +64,14 @@ export interface Lecture {
   id: string;
   chapter_id: string;
   title: string;
-  youtube_video_id: string; // extracted from the admin-entered YouTube URL
+
+  // New video fields (Supabase)
+  video_id?: string;
+  video_provider?: "youtube" | "bunny";
+
+  // Legacy field (mock data / older records)
+  youtube_video_id?: string;
+
   duration_min: number | null;
   description: string | null;
   position: number;
