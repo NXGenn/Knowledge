@@ -1,0 +1,5 @@
+import LegalPage from "./_page";
+export default function DeleteAccount(){return <LegalPage title="Account deletion" sections={[
+{heading:"Request deletion",body:"To request deletion of your Knowledge account and associated personal data, email knowledgepin097@gmail.com from your registered email address with the subject Account Deletion Request."},
+{heading:"What happens next",body:"We will verify the request and process deletion of eligible account data. Some records, including transaction or other information, may be retained where required by law, for accounting, security or dispute resolution."},
+{heading:"Important",body:"This page currently provides a deletion-request contact route. The in-app automated deletion workflow is not yet implemented. Do not consider your account deleted until you receive confirmation."}]}/>}
