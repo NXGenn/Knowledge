@@ -209,10 +209,7 @@ iframe{
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: "#000",
-  },
+  safe: { flex: 1, backgroundColor: colors.surface, },
 
   center: {
     flex: 1,
@@ -227,7 +224,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    backgroundColor: "#000",
+    backgroundColor: colors.surface,
   },
 
   iconBtn: {
@@ -240,19 +237,16 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 15,
     fontWeight: "500",
-    color: "#FFF",
+    color: colors.onSurface,
   },
 
   headerSub: {
     fontSize: 12,
-    color: "rgba(255,255,255,0.6)",
+    color: colors.muted,
     marginTop: 2,
   },
 
-  videoWrap: {
-    aspectRatio: 16 / 9,
-    backgroundColor: "#000",
-  },
+  videoWrap: { aspectRatio: 16 / 9, backgroundColor: "#000", marginHorizontal: spacing.md, borderRadius: 14, overflow: "hidden" },
 
   playerError: {
     flex: 1,
@@ -284,16 +278,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  body: {
-    flex: 1,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    gap: spacing.sm,
-  },
+  body: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.lg, backgroundColor: colors.surface, gap: spacing.md, },
 
   bodyTitle: {
-    fontSize: 15,
-    fontWeight: "500",
+    fontSize: 20,
+    fontWeight: "600",
     color: colors.onSurface,
   },
 
