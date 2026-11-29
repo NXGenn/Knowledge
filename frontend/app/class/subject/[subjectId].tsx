@@ -56,7 +56,7 @@ export default function ChaptersScreen() {
           <Feather name="arrow-left" size={22} color={colors.onSurface} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={styles.eyebrow}>Chapters</Text>
+          <Text style={styles.eyebrow}>SUBJECT</Text>
           <Text style={styles.title} numberOfLines={1}>
             {subject?.name ?? ""}
           </Text>
@@ -80,6 +80,7 @@ export default function ChaptersScreen() {
           data={chapters}
           keyExtractor={(c) => c.id}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={<View style={styles.listIntro}><Text style={styles.introTitle}>Your learning path</Text><Text style={styles.introText}>{chapters.length} {chapters.length === 1 ? "chapter" : "chapters"} available to explore</Text></View>}
           renderItem={({ item, index }) => {
             const c = counts[item.id] ?? { lectures: 0, notes: 0 };
             return (
@@ -88,7 +89,7 @@ export default function ChaptersScreen() {
                 onPress={() =>
                   router.push({ pathname: "/class/chapter/[chapterId]", params: { chapterId: item.id } })
                 }
-                style={({ pressed }) => [styles.row, pressed && { opacity: 0.92 }]}
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.92, transform: [{ scale: 0.985 }] }]}
               >
                 <View style={styles.numBadge}>
                   <Text style={styles.numText}>{index + 1}</Text>
@@ -130,14 +131,17 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 12, color: colors.muted },
   title: { fontSize: 24, fontWeight: "500", color: colors.onSurface, marginTop: 2 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  list: { padding: spacing.lg, gap: spacing.sm, paddingBottom: 120 },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm, paddingBottom: 120 },
+  listIntro: { paddingBottom: spacing.md },
+  introTitle: { fontSize: 18, fontWeight: "600", color: colors.onSurface },
+  introText: { fontSize: 13, color: colors.muted, marginTop: 4 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     padding: spacing.lg,
     backgroundColor: colors.surfaceSecondary,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
   },
