@@ -14,9 +14,9 @@ export default function DeleteAccount(){
   setBusy(true);
   try{
    const {error:reauthError}=await supabase.auth.signInWithPassword({email:session.user.email,password});
-   if(reauthError) throw new Error("Password verification failed. Check your password and try again.");
+   if(reauthError) throw new Error(`Password verification failed: ${reauthError.message}`);
    const {data,error}=await supabase.functions.invoke("delete-account",{body:{confirmation:"DELETE"}});
-   if(error) throw error; if(data?.error) throw new Error(data.error);
+   if(error){ let detail=error.message; try{ const ctx=(error as any).context; if(ctx?.json){const payload=await ctx.json(); detail=payload?.error??payload?.message??detail;} }catch{} throw new Error(`Deletion function failed: ${detail}`); } if(data?.error) throw new Error(data.error);
    setOpen(false); await signOut(); Alert.alert("Account deleted","Your account deletion has been completed."); router.replace("/auth/login");
   }catch(e:any){Alert.alert("Deletion failed",e?.message??"Please contact support to request deletion.");}
   finally{setBusy(false);}
