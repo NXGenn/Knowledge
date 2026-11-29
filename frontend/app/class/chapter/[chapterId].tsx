@@ -114,7 +114,7 @@ export default function ChapterScreen() {
                 <Pressable
                   testID={`lecture-item-${l.id}`}
                   onPress={() => router.push({ pathname: "/viewer/video", params: { id: l.id } })}
-                  style={({ pressed }) => [styles.lectureCard, pressed && { opacity: 0.92 }]}
+                  style={({ pressed }) => [styles.lectureCard, pressed && { opacity: 0.92, transform: [{ scale: 0.985 }] }]}
                 >
                   <View style={styles.thumbWrap}>
                     {(l.video_provider ?? "youtube") === "youtube" &&
@@ -163,11 +163,10 @@ export default function ChapterScreen() {
             <EmptyState icon="file" title="No notes yet" text="Notes and materials will appear here." />
           ) : (
             notes.map((n) => (
-              <Pressable
-                key={n.id}
+              <AnimatedCard key={n.id}><Pressable
                 testID={`note-item-${n.id}`}
                 onPress={() => router.push({ pathname: "/viewer/pdf", params: { id: n.id } })}
-                style={({ pressed }) => [styles.noteRow, pressed && { opacity: 0.92 }]}
+                style={({ pressed }) => [styles.noteRow, pressed && { opacity: 0.92, transform: [{ scale: 0.985 }] }]}
               >
                 <View style={styles.pdfIcon}>
                   <Feather name="file-text" size={20} color="#DC2626" />
@@ -183,7 +182,7 @@ export default function ChapterScreen() {
                   ) : null}
                 </View>
                 <Feather name="download" size={18} color={colors.muted} />
-              </Pressable>
+              </Pressable></AnimatedCard>
             ))
           )}
         </ScrollView>
