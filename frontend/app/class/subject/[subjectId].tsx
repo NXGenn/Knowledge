@@ -21,7 +21,7 @@ export default function ChaptersScreen() {
   const [subject, setSubject] = useState<Subject | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [counts, setCounts] = useState<Record<string, { lectures: number; notes: number }>>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);\n  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
     if (!subjectId) return;
@@ -117,7 +117,7 @@ export default function ChaptersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function SkeletonChapter(){return <View style={styles.skeletonRow}><View style={styles.skeletonBadge}/><View style={{flex:1,gap:8}}><View style={styles.skeletonLine}/><View style={[styles.skeletonLine,{width:"60%",height:10}]}/></View></View>;}\nconst styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   header: {
     flexDirection: "row",
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   back: { width: 40, height: 40, alignItems: "center", justifyContent: "center", marginLeft: -8 },
   eyebrow: { fontSize: 12, color: colors.muted },
   title: { fontSize: 24, fontWeight: "500", color: colors.onSurface, marginTop: 2 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },\n  skeletonList:{flex:1,paddingHorizontal:spacing.lg,paddingTop:spacing.sm,gap:spacing.sm},skeletonRow:{flexDirection:"row",alignItems:"center",gap:spacing.md,padding:spacing.lg,backgroundColor:colors.surfaceSecondary,borderRadius:radius.lg,borderWidth:1,borderColor:colors.border},skeletonBadge:{width:36,height:36,borderRadius:radius.pill,backgroundColor:colors.surfaceTertiary},skeletonLine:{height:13,width:"75%",borderRadius:7,backgroundColor:colors.surfaceTertiary},retryBtn:{marginTop:spacing.md,paddingHorizontal:spacing.xl,paddingVertical:10,backgroundColor:colors.brand,borderRadius:radius.pill},retryText:{color:colors.onBrandPrimary,fontWeight:"600"},
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm, paddingBottom: 120 },
   listIntro: { paddingBottom: spacing.md },
   introTitle: { fontSize: 18, fontWeight: "600", color: colors.onSurface },
