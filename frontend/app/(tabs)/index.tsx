@@ -2,9 +2,10 @@ import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,6 +19,14 @@ import { useAuth } from "@/src/lib/auth-context";
 import { db } from "@/src/lib/supabase";
 import type { Batch } from "@/src/lib/types";
 import { colors, radius, shadow, spacing } from "@/src/theme/tokens";
+
+function BatchEntrance({ children, index }: { children: React.ReactNode; index: number }) {
+  const value = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(value, { toValue: 1, duration: 360, delay: index * 65, useNativeDriver: true }).start();
+  }, [value, index]);
+  return <Animated.View style={{ opacity: value, transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>;
+}
 
 function formatINR(n: number) {
   return `₹${n.toLocaleString("en-IN")}`;
@@ -70,10 +79,10 @@ export default function BatchesScreen() {
           />
         }
       >
-        <View style={styles.header}>
+        <Animated.View style={styles.header}>
           <Text style={styles.greeting}>Hi {firstName} 👋</Text>
           <Text style={styles.title}>Available Batches</Text>
-        </View>
+        </Animated.View>
 
         {loading ? (
           <View style={styles.center}>
@@ -88,11 +97,10 @@ export default function BatchesScreen() {
             <Text style={styles.emptyText}>New batches will appear here as they open.</Text>
           </View>
         ) : (
-          batches.map((b) => {
+          batches.map((b, index) => {
             const enrolled = enrolledIds.has(b.id);
             return (
-              <Pressable
-                key={b.id}
+              <BatchEntrance key={b.id} index={index}><Pressable
                 testID={`batch-card-${b.id}`}
                 onPress={() => router.push({ pathname: "/batch/[id]", params: { id: b.id } })}
                 style={({ pressed }) => [styles.card, pressed && { opacity: 0.96 }]}
@@ -152,7 +160,7 @@ export default function BatchesScreen() {
                     )}
                   </View>
                 </View>
-              </Pressable>
+              </Pressable></BatchEntrance>
             );
           })
         )}
@@ -177,7 +185,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     ...shadow.card,
   },
-  coverWrap: { height: 150, backgroundColor: "#000" },
+  coverWrap: { height: 136, backgroundColor: "#000" },
   enrolledBadge: {
     position: "absolute",
     top: spacing.md,

@@ -1,9 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -109,11 +110,11 @@ export default function ChapterScreen() {
               <EmptyState icon="video-off" title="No lectures yet" text="Lectures for this chapter will appear here." />
             ) : (
               lectures.map((l) => (
+                <AnimatedCard key={l.id}>
                 <Pressable
-                  key={l.id}
                   testID={`lecture-item-${l.id}`}
                   onPress={() => router.push({ pathname: "/viewer/video", params: { id: l.id } })}
-                  style={({ pressed }) => [styles.lectureCard, pressed && { opacity: 0.92 }]}
+                  style={({ pressed }) => [styles.lectureCard, pressed && { opacity: 0.92, transform: [{ scale: 0.985 }] }]}
                 >
                   <View style={styles.thumbWrap}>
                     {(l.video_provider ?? "youtube") === "youtube" &&
@@ -155,17 +156,17 @@ export default function ChapterScreen() {
                     ) : null}
                   </View>
                 </Pressable>
+                </AnimatedCard>
               ))
             )
           ) : notes.length === 0 ? (
             <EmptyState icon="file" title="No notes yet" text="Notes and materials will appear here." />
           ) : (
             notes.map((n) => (
-              <Pressable
-                key={n.id}
+              <AnimatedCard key={n.id}><Pressable
                 testID={`note-item-${n.id}`}
                 onPress={() => router.push({ pathname: "/viewer/pdf", params: { id: n.id } })}
-                style={({ pressed }) => [styles.noteRow, pressed && { opacity: 0.92 }]}
+                style={({ pressed }) => [styles.noteRow, pressed && { opacity: 0.92, transform: [{ scale: 0.985 }] }]}
               >
                 <View style={styles.pdfIcon}>
                   <Feather name="file-text" size={20} color="#DC2626" />
@@ -181,12 +182,24 @@ export default function ChapterScreen() {
                   ) : null}
                 </View>
                 <Feather name="download" size={18} color={colors.muted} />
-              </Pressable>
+              </Pressable></AnimatedCard>
             ))
           )}
         </ScrollView>
       )}
     </SafeAreaView>
+  );
+}
+
+function AnimatedCard({ children }: { children: React.ReactNode }) {
+  const progress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(progress, { toValue: 1, duration: 420, useNativeDriver: true }).start();
+  }, [progress]);
+  return (
+    <Animated.View style={{ opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -236,21 +249,19 @@ const styles = StyleSheet.create({
   segmentText: { fontSize: 14, fontWeight: "500", color: colors.onSurfaceSecondary },
   segmentTextActive: { color: colors.onBrandPrimary },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  list: { padding: spacing.lg, gap: spacing.md, paddingBottom: 120 },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md, paddingBottom: 120 },
   lectureCard: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.surfaceSecondary,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: "hidden",
   },
-  thumbWrap: { height: 170, backgroundColor: "#000" },
-  thumbFallback: { backgroundColor: colors.surfaceInverse },
-  playOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  thumbWrap: { width: 116, height: 96, backgroundColor: "#111827", overflow: "hidden" },
+  thumbFallback: { backgroundColor: "#182235" },
+  playOverlay: { position: "absolute", width: 42, height: 42, borderRadius: 21, top: "50%", left: "50%", marginTop: -21, marginLeft: -21, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" },
   durationBadge: {
     position: "absolute",
     bottom: spacing.sm,
@@ -261,7 +272,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   durationText: { color: "#FFF", fontSize: 11, fontWeight: "500" },
-  lectureBody: { padding: spacing.lg },
+  lectureBody: { flex: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.md, justifyContent: "center" },
   itemTitle: { fontSize: 15, fontWeight: "500", color: colors.onSurface },
   itemDesc: { fontSize: 13, color: colors.muted, marginTop: 3 },
   noteRow: {
