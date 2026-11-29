@@ -1,5 +1,31 @@
 import LegalPage from "./_page";
-export default function DeleteAccount(){return <LegalPage title="Account deletion" sections={[
-{heading:"Request deletion",body:"To request deletion of your Knowledge account and associated personal data, email knowledgepin097@gmail.com from your registered email address with the subject Account Deletion Request."},
-{heading:"What happens next",body:"We will verify the request and process deletion of eligible account data. Some records, including transaction or other information, may be retained where required by law, for accounting, security or dispute resolution."},
-{heading:"Important",body:"This page currently provides a deletion-request contact route. The in-app automated deletion workflow is not yet implemented. Do not consider your account deleted until you receive confirmation."}]}/>}
+import { useState } from "react";
+import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useAuth } from "@/src/lib/auth-context";
+import { supabase } from "@/src/lib/supabase-client";
+import { colors, spacing } from "@/src/theme/tokens";
+
+export default function DeleteAccount(){
+ const {session,signOut}=useAuth(); const router=useRouter(); const [open,setOpen]=useState(false); const [phrase,setPhrase]=useState(""); const [busy,setBusy]=useState(false);
+ const remove=async()=>{
+  if(phrase.trim()!=="DELETE") return;
+  if(!supabase){Alert.alert("Unavailable","Account deletion requires a connected account.");return;}
+  setBusy(true);
+  try{
+   const {data,error}=await supabase.functions.invoke("delete-account",{body:{confirmation:"DELETE"}});
+   if(error) throw error; if(data?.error) throw new Error(data.error);
+   setOpen(false); await signOut(); Alert.alert("Account deleted","Your account deletion request has been completed."); router.replace("/auth/login");
+  }catch(e:any){Alert.alert("Deletion failed",e?.message??"Please contact support to request deletion.");}
+  finally{setBusy(false);}
+ };
+ return <>
+ <LegalPage title="Account deletion" sections={[
+ {heading:"Delete your account",body:"You can permanently delete your Knowledge account from this page. Deletion removes your account and data associated with it, including profile and enrollment information, subject to the database's retention and cascade rules."},
+ {heading:"Payments and records",body:"Payment records may be subject to legal, accounting or dispute-resolution retention requirements. The current deletion implementation follows the database deletion behavior; retention exceptions must be configured separately before production."},
+ {heading:"Before you continue",body:"Account deletion is irreversible. You will lose access to purchased batches and account history. Confirm your intent in the deletion dialog."}]}/>
+ <View style={styles.action}><Pressable style={styles.button} onPress={()=>setOpen(true)}><Text style={styles.buttonText}>Delete my account</Text></Pressable></View>
+ <Modal visible={open} transparent animationType="fade" onRequestClose={()=>setOpen(false)}><View style={styles.backdrop}><View style={styles.modal}><Text style={styles.heading}>Permanently delete account?</Text><Text style={styles.body}>This action cannot be undone. Type DELETE to confirm.</Text><TextInput value={phrase} onChangeText={setPhrase} autoCapitalize="characters" placeholder="Type DELETE" style={styles.input}/><Pressable disabled={phrase.trim()!=="DELETE"||busy} onPress={remove} style={[styles.button,(phrase.trim()!=="DELETE"||busy)&&styles.disabled]}><Text style={styles.buttonText}>{busy?"Deleting…":"Confirm deletion"}</Text></Pressable><Pressable onPress={()=>setOpen(false)} style={styles.cancel}><Text style={styles.cancelText}>Cancel</Text></Pressable></View></View></Modal>
+ </>;
+}
+const styles=StyleSheet.create({action:{padding:spacing.lg},button:{backgroundColor:colors.error,padding:spacing.md,borderRadius:12,alignItems:"center"},buttonText:{color:"#fff",fontWeight:"700"},disabled:{opacity:.45},backdrop:{flex:1,backgroundColor:"rgba(0,0,0,.55)",justifyContent:"center",padding:24},modal:{backgroundColor:colors.surface,padding:20,borderRadius:18,gap:14},heading:{fontSize:18,fontWeight:"700",color:colors.onSurface},body:{fontSize:14,color:colors.onSurfaceSecondary,lineHeight:21},input:{borderWidth:1,borderColor:colors.border,borderRadius:10,padding:12,color:colors.onSurface},cancel:{alignItems:"center",padding:10},cancelText:{color:colors.onSurfaceSecondary,fontWeight:"600"}});
