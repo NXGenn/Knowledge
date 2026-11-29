@@ -58,6 +58,11 @@ export default function VideoViewer() {
     };
   }, [id]);
 
+  const entrance = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(entrance, { toValue: 1, duration: 480, useNativeDriver: true }).start();
+  }, [entrance]);
+
   if (loading) {
     return (
       <SafeAreaView style={styles.safe}>
@@ -140,11 +145,6 @@ iframe{
 </body>
 </html>`
     : "";
-
-  const entrance = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(entrance, { toValue: 1, duration: 480, useNativeDriver: true }).start();
-  }, [entrance]);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
