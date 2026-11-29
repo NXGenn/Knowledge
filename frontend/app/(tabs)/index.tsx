@@ -39,9 +39,12 @@ export default function BatchesScreen() {
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
     if (!session) return;
+    setLoadError(false);
+    try {
     const [bs, enrolls] = await Promise.all([
       db.getBatches(),
       db.getMyEnrollments(session.user.id),
@@ -52,6 +55,11 @@ export default function BatchesScreen() {
     );
     setLoading(false);
     setRefreshing(false);
+    } catch {
+      setLoadError(true);
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, [session]);
 
   useFocusEffect(
@@ -85,9 +93,9 @@ export default function BatchesScreen() {
         </Animated.View>
 
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={colors.brand} />
-          </View>
+          <View style={styles.skeletonList}><SkeletonBatch/><SkeletonBatch/><SkeletonBatch/></View>
+        ) : loadError ? (
+          <View style={styles.emptyWrap}><View style={styles.emptyIcon}><Feather name="wifi-off" size={24} color={colors.muted}/></View><Text style={styles.emptyTitle}>Couldn’t load batches</Text><Text style={styles.emptyText}>Check your connection and try again.</Text><Pressable onPress={load} style={styles.retryBtn}><Text style={styles.retryText}>Retry</Text></Pressable></View>
         ) : batches.length === 0 ? (
           <View style={styles.emptyWrap}>
             <View style={styles.emptyIcon}>
@@ -169,6 +177,8 @@ export default function BatchesScreen() {
   );
 }
 
+function SkeletonBatch(){return <View style={styles.skeletonCard}><View style={styles.skeletonCover}/><View style={styles.skeletonBody}><View style={styles.skeletonLine}/><View style={[styles.skeletonLine,styles.skeletonShort]}/><View style={[styles.skeletonLine,{width:"90%"}]}/></View></View>;}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   scroll: { paddingHorizontal: spacing.lg, paddingBottom: 120 },
@@ -242,6 +252,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand,
   },
   ctaText: { color: colors.onBrandPrimary, fontSize: 14, fontWeight: "500" },
+  retryBtn: { marginTop: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: 11, borderRadius: radius.pill, backgroundColor: colors.brand }, retryText: { color: colors.onBrandPrimary, fontWeight: "600" }, skeletonList: { gap: spacing.md }, skeletonCard: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, overflow: "hidden", marginBottom: spacing.lg }, skeletonCover: { height: 136, backgroundColor: colors.surfaceTertiary }, skeletonBody: { padding: spacing.lg, gap: spacing.sm }, skeletonLine: { height: 13, borderRadius: 7, backgroundColor: colors.surfaceTertiary, width: "75%" }, skeletonShort: { width: "45%" },
   emptyWrap: { padding: spacing.xl, alignItems: "center", gap: spacing.md, marginTop: spacing.xl },
   emptyIcon: {
     width: 64,
