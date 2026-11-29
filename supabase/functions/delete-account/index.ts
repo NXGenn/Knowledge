@@ -6,7 +6,7 @@ Deno.serve(async(req)=>{
  if(req.method=== "OPTIONS")return new Response(null,{headers:cors});
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  try{
-  const auth=req.headers.get("Authorization")??""; const token=auth.replace(/^Bearer\\s+/i,""); if(!token)return json({error:"unauthorized"},401);
+  const auth=req.headers.get("Authorization")??""; const token=auth.replace(/^Bearer\s+/i,""); if(!token)return json({error:"unauthorized"},401);
   const client=createClient(URL,SERVICE); const {data,error}=await client.auth.getUser(token); if(error||!data.user)return json({error:"unauthorized"},401);
   const body=await req.json(); if(body?.confirmation!=="DELETE")return json({error:"confirmation_required"},400);
   const {error:del}=await client.auth.admin.deleteUser(data.user.id,false); if(del)return json({error:del.message},500);
