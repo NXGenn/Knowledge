@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -20,7 +20,15 @@ import { db } from "@/src/lib/supabase";
 import type { Batch } from "@/src/lib/types";
 import { colors, radius, shadow, spacing } from "@/src/theme/tokens";
 
-function BatchEntrance({ children, index }: { children: React.ReactNode; index: number }) {\n  const value = useRef(new Animated.Value(0)).current;\n  useEffect(() => {\n    Animated.timing(value, { toValue: 1, duration: 360, delay: index * 65, useNativeDriver: true }).start();\n  }, [value, index]);\n  return <Animated.View style={{ opacity: value, transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>;\n}\n\nfunction formatINR(n: number) {
+function BatchEntrance({ children, index }: { children: React.ReactNode; index: number }) {
+  const value = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(value, { toValue: 1, duration: 360, delay: index * 65, useNativeDriver: true }).start();
+  }, [value, index]);
+  return <Animated.View style={{ opacity: value, transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>;
+}
+
+function formatINR(n: number) {
   return `₹${n.toLocaleString("en-IN")}`;
 }
 
