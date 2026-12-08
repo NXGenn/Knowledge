@@ -18,7 +18,12 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.knowledgepin.app"
+      "package": "com.knowledgepin.app",
+      "blockedPermissions": [
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.READ_MEDIA_VIDEO",
+      "android.permission.READ_EXTERNAL_STORAGE"
+  ]
     },
     "web": {
       "bundler": "metro",
