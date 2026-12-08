@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.mobilebatchportal.emwgxe"
+      "bundleIdentifier": "com.package.knowledge_pin"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.mobilebatchportal.emwgxe"
+      "package": "com.package.knowledge_pin"
     },
     "web": {
       "bundler": "metro",
@@ -44,6 +44,16 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "805beb6d-4b68-4de0-86c3-676347ba7765"
+      }
     }
   }
 }
